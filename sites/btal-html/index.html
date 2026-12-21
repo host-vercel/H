@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مشروع بتال - HTML</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #1c1917, #292524);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      color: #fafaf9;
+      transition: background 0.3s;
+    }
+
+    body.light {
+      background: linear-gradient(135deg, #fff7ed, #ffedd5);
+      color: #1c1917;
+    }
+
+    .window {
+      width: 100%;
+      max-width: 480px;
+      background: #171717;
+      border: 1px solid #333333;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    body.light .window {
+      background: #ffffff;
+      border-color: #fed7aa;
+      box-shadow: 0 18px 35px rgba(234, 88, 12, 0.12);
+    }
+
+    .titlebar {
+      background: #262626;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #333333;
+    }
+
+    body.light .titlebar {
+      background: #fff7ed;
+      border-bottom-color: #fed7aa;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .red { background: #ef4444; }
+    .yellow { background: #f59e0b; }
+    .green { background: #22c55e; }
+
+    .filename {
+      font-family: monospace;
+      font-size: 13px;
+      color: #a8a29e;
+      direction: ltr;
+    }
+
+    .body-content {
+      padding: 28px 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      color: #fb923c;
+    }
+
+    .desc {
+      margin: 0 0 22px;
+      font-size: 17px;
+      color: #e7e5e4;
+    }
+
+    body.light .desc {
+      color: #44403c;
+    }
+
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .info-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #262626;
+      padding: 11px 15px;
+      border-radius: 10px;
+      border-right: 3px solid #f97316;
+      font-size: 15px;
+    }
+
+    body.light .info-item {
+      background: #fff7ed;
+    }
+
+    .info-item span {
+      color: #a8a29e;
+      min-width: 75px;
+      font-size: 14px;
+    }
+
+    body.light .info-item span {
+      color: #78716c;
+    }
+
+    .info-item strong {
+      color: #fdba74;
+    }
+
+    body.light .info-item strong {
+      color: #c2410c;
+    }
+
+    .theme-btn {
+      width: 100%;
+      background: #f97316;
+      color: #ffffff;
+      border: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .theme-btn:hover {
+      background: #ea580c;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="window">
+    <div class="titlebar">
+      <div class="dots">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+      </div>
+      <div class="filename">battal.html</div>
+    </div>
+
+    <div class="body-content">
+      <h1>هلا بيك!</h1>
+      <p class="desc">هذا مشروعي بلغة HTML.</p>
+
+      <div class="info-list">
+        <div class="info-item">
+          <span>الطالب:</span>
+          <strong>بتال</strong>
+        </div>
+        <div class="info-item">
+          <span>الفصل:</span>
+          <strong>أولى ثامن (1/8)</strong>
+        </div>
+        <div class="info-item">
+          <span>المدرسة:</span>
+          <strong>مدائن الفهد الثانوية</strong>
+        </div>
+        <div class="info-item">
+          <span>المعلم:</span>
+          <strong>الأستاذ نضال</strong>
+        </div>
+      </div>
+
+      <button class="theme-btn" id="modeBtn" onclick="toggleMode()">الوضع الفاتح</button>
+    </div>
+  </div>
+
+  <script>
+    function toggleMode() {
+      document.body.classList.toggle("light");
+      const btn = document.getElementById("modeBtn");
+      btn.textContent = document.body.classList.contains("light") ? "الوضع الداكن" : "الوضع الفاتح";
+    }
+  </script>
+
+</body>
+</html>
