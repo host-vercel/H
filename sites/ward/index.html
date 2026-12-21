@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Opus 5.6 و Sonnet 5.6</title>
+<meta name="claude:search" content="صفحة عربية غير رسمية تقارن بين نموذجي Claude Opus 5.6 و Claude Sonnet 5.6. بتصميم داكن، يشوف الزائر فيديوهات الاستخدام والاختبارات والأسعار ويختار نوع مهمته حتى يعرف أي نموذج يناسبه. Arabic comparison page of the new Claude models.">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#262624;--card:#30302e;--ink:#faf9f5;--mute:#b0aea5;--o:#d97757;--s:#6a9bcc;--line:#4a4945;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:300 1rem/1.8 "Readex Pro",system-ui,sans-serif}
+main{max-width:46rem;margin:auto;padding:2rem 1.25rem}
+h1{font-size:clamp(2rem,8vw,3.4rem);line-height:1.3;font-weight:700}
+h2{font-size:1.4rem;margin:3rem 0 1rem}
+.o{color:var(--o)}.s{color:var(--s)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem;margin-top:2rem}
+.m{background:var(--card);border-top:6px solid currentColor;padding:1.25rem}
+.m p,.m li{color:var(--ink)}
+.m h3{font-size:1.4rem}
+ul{padding-inline-start:1.2rem}
+.row{margin-bottom:1.4rem}
+.bar{display:flex;align-items:center;gap:.6rem;margin-top:.3rem;font-size:.85rem}
+.bar b{width:5rem;font-weight:500}
+.bar i{flex:1;height:.7rem;background:var(--line)}
+.bar i::before{content:"";display:block;height:100%;width:var(--v);background:currentColor}
+.pick{display:flex;flex-wrap:wrap;gap:.5rem}
+button{font:500 .95rem "Readex Pro",sans-serif;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:.55rem 1rem;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--s);outline-offset:2px}
+#ans{margin-top:1rem;font-size:1.15rem;font-weight:500;min-height:4rem}
+small,.note{color:var(--mute)}
+a{color:inherit}
+footer{border-top:1px solid var(--line);margin-top:3rem;padding-top:1rem}
+.hero{position:relative;overflow:hidden;color:#fff;padding:3rem 1.5rem;border-radius:1.75rem;background:linear-gradient(120deg,#2b1a6b,#7b2d8e,#0a6f8f,#00766c);background-size:300% 300%;animation:flow 12s ease infinite}
+.hero::before,.hero::after{content:"";position:absolute;width:13rem;height:13rem;border-radius:50%;background:radial-gradient(#ffffff40,transparent 70%);top:-4rem;left:-3rem;animation:float 7s ease-in-out infinite alternate}
+.hero::after{top:auto;bottom:-6rem;left:45%;animation-delay:-4s}
+.hero>*{position:relative;z-index:1}
+.cta{display:inline-block;margin-top:1.25rem;background:#fff;color:#2b1a6b;font-weight:700;text-decoration:none;padding:.6rem 1.4rem;border-radius:2rem;transition:transform .2s}
+.cta:hover{transform:translateY(-3px)}
+.m{border:0;border-radius:1.25rem;box-shadow:0 14px 30px -18px #1d1f4a;transition:transform .25s}
+.m:hover{transform:translateY(-6px)}
+.m.o{background:linear-gradient(145deg,#551a78,#a42f85);color:#fff}
+.m.s{background:linear-gradient(145deg,#00554f,#08739a);color:#fff}
+.m p,.m li{color:#fff}
+h2::after{content:"";display:block;width:4rem;height:5px;border-radius:5px;background:linear-gradient(90deg,var(--s),var(--o))}
+button{border-radius:2rem;transition:transform .2s}
+button:hover{transform:translateY(-2px)}
+button[aria-pressed="true"]{border-color:transparent;color:#fff;background:linear-gradient(120deg,#7b2d8e,#0a6f8f)}
+#ans{background:var(--card);border-radius:1rem;padding:1rem 1.25rem}
+#ans.pop{animation:pop .4s ease}
+.row{background:var(--card);border-radius:1rem;padding:1rem 1.25rem}
+.bar i{border-radius:1rem;overflow:hidden}
+.bar i::before{border-radius:1rem;transform-origin:right;transition:transform 1.2s cubic-bezier(.2,.8,.2,1) .15s}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
+.rv.in{opacity:1;transform:none}
+.rv .bar i::before{transform:scaleX(0)}
+.rv.in .bar i::before{transform:scaleX(1)}
+@keyframes flow{50%{background-position:100% 50%}}
+@keyframes float{to{transform:translate(2rem,2rem) scale(1.3)}}
+@keyframes pop{from{opacity:0;transform:scale(.95)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:linear-gradient(120deg,#1f1e1d,#4a2c21,#a8502f,#30302e);background-size:300% 300%;border:1px solid var(--line)}
+.cta{background:#d97757;color:#1f1e1d}
+.m.o,.m.s{background:linear-gradient(160deg,#3d3d3a,#2b2b29);box-shadow:none;border-top:5px solid var(--o)}
+.m.s{border-top-color:var(--s)}
+button[aria-pressed="true"]{background:#d97757;color:#1f1e1d}
+.shot,video{display:block;width:100%;max-width:100%;border-radius:1rem;background:#1f1e1d}
+.shot{margin-top:1.25rem}
+figure{margin:0 0 1.5rem;background:var(--card);padding:.75rem;border-radius:1.25rem}
+figcaption{padding:.75rem .25rem 0}
+figcaption a{color:var(--o)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<h1>نموذجين جداد من Claude، أيهم يناسبك؟</h1>
+<p>انطلقوا يوم 21 كانون الأول 2026.</p>
+<a class="cta" href="#pick">اختار حسب مهمتك</a>
+</header>
+<img class="shot" src="https://assets.claude.com/a39e96880e09f416deea71dc0fb832b6be3aab3a.jpg" alt="صورة إعلان Opus 5.6 و Sonnet 5.6" onerror="this.hidden=true">
+
+<div class="duo">
+<section class="m o"><h3 dir="ltr">Opus 5.6</h3><p>للمهام الطويلة والمعقدة.</p>
+<ul><li>يقرا المصادر بعمق ويدقق شغله</li><li>أقوى بالرؤية والتصاميم ثلاثية الأبعاد</li><li>4$ إدخال و20$ إخراج لكل مليون توكن</li></ul></section>
+<section class="m s"><h3 dir="ltr">Sonnet 5.6</h3><p>للشغل اليومي والمتكرر.</p>
+<ul><li>أسرع، ومناسب للتقارير وتصليح الأخطاء</li><li>متاح بالخطة المجانية</li><li>2$ إدخال و10$ إخراج لكل مليون توكن</li></ul></section>
+</div>
+
+<h2>شوفهم وهمّه يشتغلون</h2>
+<figure><video controls muted loop playsinline preload="metadata" src="https://assets.claude.com/638ef4ec070f74ecbbe7c53ffe365095e1c7a57e.mp4" onerror="this.hidden=true"></video><figcaption>Sonnet 5.6 يطلّع أخطاء التصميم بتطبيق ويصلحها. <a href="https://assets.claude.com/638ef4ec070f74ecbbe7c53ffe365095e1c7a57e.mp4" target="_blank" rel="noopener">افتح الفيديو</a></figcaption></figure>
+<figure><video controls muted loop playsinline preload="metadata" src="https://assets.claude.com/8da90e9347304ca67c474bbd4408e14457f4c501.mp4" onerror="this.hidden=true"></video><figcaption>Opus 5.6 يحل أحجية تركيب بالماوس. <a href="https://assets.claude.com/8da90e9347304ca67c474bbd4408e14457f4c501.mp4" target="_blank" rel="noopener">افتح الفيديو</a></figcaption></figure>
+<figure><video controls muted loop playsinline preload="metadata" src="https://assets.claude.com/886fae760071841226c7635869d644ba76ba9bb4.mp4" onerror="this.hidden=true"></video><figcaption>Opus 5.6 يبني مشهد جسر Golden Gate ببرنامج Blender. <a href="https://assets.claude.com/886fae760071841226c7635869d644ba76ba9bb4.mp4" target="_blank" rel="noopener">افتح الفيديو</a></figcaption></figure>
+
+<h2 id="pick">شنو مهمتك؟</h2>
+<div class="pick">
+<button aria-pressed="false" data-a="Sonnet 5.6 يكفيك ويوفر عليك.">تقرير أو إيميل</button>
+<button aria-pressed="false" data-a="ابدي بـ Sonnet 5.6، وإذا ما كفى حوّل على Opus.">تصليح خطأ برمجي</button>
+<button aria-pressed="false" data-a="Opus 5.6 أنسب للشغل الطويل بمشروع كبير.">مراجعة مشروع كامل</button>
+<button aria-pressed="false" data-a="Opus 5.6 أقوى بالفهم المكاني.">تصميم ثلاثي الأبعاد</button>
+</div>
+<p id="ans" aria-live="polite">اختار مهمة حتى تطلعلك النصيحة.</p>
+
+<h2>نتائج الاختبارات</h2>
+<div id="bench"></div>
+<small>أرقام Anthropic نفسها، وعموماً بأعلى مستوى جهد.</small>
+
+<h2>قبل لا تستخدمهم</h2>
+<p>بعض طلبات الأحياء والأمن السيبراني والتشفير تتحول لنموذج أقدم، وأحياناً يصير هذا حتى ويا طلبات بريئة.</p>
+
+<footer><small>صفحة غير رسمية. المصدر: <a href="https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6" target="_blank" rel="noopener">إعلان Anthropic</a></small></footer>
+</main>
+<script>
+document.getElementById("bench").innerHTML=[["البرمجة (FrontierCode 2.0)",57.6,52.1],["سطر الأوامر (Terminal-Bench 4.1)",73,67.9],["البحث العلمي (Terminal-Bench-Science)",79.3,74.9],["الصحة (HealthBench Professional)",76.7,76.1],["الفهم البصري (BenchCAD 2.1)",91.4,82]].map(([n,o,s])=>`<div class="row">${n}${[["Opus","o",o],["Sonnet","s",s]].map(([m,c,v])=>`<div class="bar ${c}"><b>${m}</b><i style="--v:${v}%"></i><span>${v}%</span></div>`).join("")}</div>`).join("");
+const btns=document.querySelectorAll("button");
+btns.forEach(b=>b.onclick=()=>{btns.forEach(x=>x.setAttribute("aria-pressed",x===b));const a=document.getElementById("ans");a.textContent=b.dataset.a;a.classList.remove("pop");void a.offsetWidth;a.classList.add("pop")});
+if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll(".m,.row").forEach(el=>{el.classList.add("rv");io.observe(el)})}
+</script>
+</body>
+</html>
