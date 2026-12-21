@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مشروع HTML - أيوب عبدالستار</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      line-height: 1.7;
+      padding: 32px 16px;
+    }
+
+    .page {
+      max-width: 680px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    header {
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 28px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    header span {
+      background-color: #1e293b;
+      color: #93c5fd;
+      border: 1px solid #334155;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: monospace;
+    }
+
+    main {
+      padding: 28px 30px;
+    }
+
+    .welcome {
+      margin-bottom: 24px;
+    }
+
+    .welcome h2 {
+      font-size: 20px;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .welcome p {
+      color: #475569;
+      font-size: 15.5px;
+    }
+
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 28px;
+      font-size: 15px;
+    }
+
+    .info-table td {
+      padding: 12px 14px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .info-table td.label {
+      width: 32%;
+      background-color: #f8fafc;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .info-table td.value {
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-size: 16px;
+      color: #0f172a;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #2563eb;
+      display: inline-block;
+    }
+
+    .tags-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .tags-list li {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 14px;
+      color: #334155;
+    }
+
+    .tags-list code {
+      display: inline-block;
+      direction: ltr;
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: monospace;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    footer {
+      background-color: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      padding: 16px 30px;
+      text-align: center;
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    @media (max-width: 500px) {
+      header, main, footer {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page">
+    <header>
+      <h1>مشروع مادة المهارات الرقمية</h1>
+      <span>HTML / CSS</span>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <h2>هلا بيك!</h2>
+        <p>هذا مشروعي البسيط بلغة HTML، رتّبت فيه بياناتي وبعض الوسوم الأساسية اللي درسناها.</p>
+      </section>
+
+      <table class="info-table">
+        <tr>
+          <td class="label">اسم الطالب</td>
+          <td class="value">أيوب عبدالستار</td>
+        </tr>
+        <tr>
+          <td class="label">الصف</td>
+          <td class="value">أولى ثامن (1/8)</td>
+        </tr>
+        <tr>
+          <td class="label">المدرسة</td>
+          <td class="value">مدائن الفهد الثانوية</td>
+        </tr>
+        <tr>
+          <td class="label">المعلم</td>
+          <td class="value">الأستاذ نضال</td>
+        </tr>
+      </table>
+
+      <h3 class="section-title">أبرز الوسوم المستخدمة في الصفحة</h3>
+      <ul class="tags-list">
+        <li>
+          <code>&lt;header&gt;</code>
+          <div>لتنظيم عنوان الصفحة في الأعلى.</div>
+        </li>
+        <li>
+          <code>&lt;table&gt;</code>
+          <div>لعرض البيانات بشكل جدول مرتب.</div>
+        </li>
+        <li>
+          <code>&lt;ul&gt; &amp; &lt;li&gt;</code>
+          <div>لإنشاء القوائم وترتيب العناصر.</div>
+        </li>
+      </ul>
+    </main>
+
+    <footer>
+      شكراً للأستاذ نضال على شرحه ودعمه المستمر.
+    </footer>
+  </div>
+
+</body>
+</html>
