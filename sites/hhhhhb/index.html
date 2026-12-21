@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل الدخول</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/assets/theme.css">
+<style>
+body{display:grid;place-items:center;padding:20px}
+.shell{display:grid;grid-template-columns:1.1fr 1fr;width:100%;max-width:960px;border:1px solid var(--border);border-radius:28px;overflow:hidden;background:var(--surface);backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+.hero{padding:44px 38px;background:linear-gradient(160deg,rgba(52,211,153,.16),rgba(34,211,238,.08) 55%,transparent);display:flex;flex-direction:column;gap:22px;justify-content:center}
+.hero h1{font-size:2rem;line-height:1.25;font-weight:800}
+.hero h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero ul{list-style:none;display:grid;gap:12px;color:var(--muted)}
+.hero li{display:flex;gap:12px;align-items:center}.hero li i{width:34px;height:34px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;color:var(--a2);flex:none}
+.form{padding:40px 34px}
+.seg{display:flex;background:var(--surface-2);border-radius:14px;padding:4px;margin-bottom:24px}
+.seg button{flex:1;border:none;background:none;color:var(--muted);padding:10px;border-radius:11px;font:inherit;font-weight:700;cursor:pointer;transition:.2s}
+.seg button.active{background:var(--grad);color:#03150f}
+.pw{position:relative}.pw button{position:absolute;left:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;padding:6px}
+.meter{height:5px;background:var(--surface-2);border-radius:5px;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;width:0;transition:.3s}
+.msg{padding:10px 14px;border-radius:12px;font-size:.88rem;margin-bottom:16px;display:none}
+.msg.err{display:block;background:rgba(248,113,113,.12);color:var(--bad)}.msg.ok{display:block;background:rgba(52,211,153,.12);color:var(--ok)}
+@media(max-width:780px){.shell{grid-template-columns:1fr}.hero{padding:28px 24px}.hero ul{display:none}.hero h1{font-size:1.5rem}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="hero">
+    <div class="brand"><div class="logo"><i class="fas fa-bolt"></i></div><div><span id="siteName">MERO HOST</span></div></div>
+    <h1>استضف بوتاتك ومشاريعك <em>بضغطة زر</em></h1>
+    <ul>
+      <li><i class="fas fa-terminal"></i> كونسول لحظي تتحكم منه في برنامجك</li>
+      <li><i class="fas fa-code"></i> محرر أكواد ومدير ملفات كامل</li>
+      <li><i class="fas fa-chart-line"></i> مراقبة المعالج والذاكرة لحظة بلحظة</li>
+      <li><i class="fas fa-rotate"></i> إعادة تشغيل تلقائية لو البرنامج وقع</li>
+    </ul>
+  </aside>
+  <main class="form">
+    <div class="row between" style="margin-bottom:18px"><h2 id="title" style="font-size:1.3rem">أهلاً بيك 👋</h2><button class="btn sm icon" id="themeBtn" onclick="toggleTheme()"><i class="fas fa-sun"></i></button></div>
+    <div class="seg"><button id="tLogin" class="active" onclick="mode('login')">دخول</button><button id="tReg" onclick="mode('reg')">حساب جديد</button></div>
+    <div class="msg" id="msg"></div>
+    <form id="form" onsubmit="return submitForm(event)">
+      <div class="field"><label>اسم المستخدم</label><input class="input" id="u" autocomplete="username" autocapitalize="none" required style="direction:ltr;text-align:left"></div>
+      <div class="field"><label>كلمة المرور</label><div class="pw"><input class="input" id="p" type="password" autocomplete="current-password" required style="direction:ltr;text-align:left"><button type="button" onclick="showPw()"><i class="fas fa-eye" id="eye"></i></button></div>
+        <div class="meter hidden" id="meter"><i id="meterBar"></i></div><small id="meterTxt" style="color:var(--muted)"></small></div>
+      <button class="btn primary" id="go" style="width:100%;padding:13px;font-size:1rem" type="submit"><span id="goTxt">دخول</span> <i class="fas fa-arrow-left"></i></button>
+    </form>
+    <p id="closed" class="hidden" style="color:var(--warn);margin-top:14px;font-size:.85rem">⚠️ التسجيل مغلق حاليًا.</p>
+  </main>
+</div>
+<script src="/assets/common.js"></script>
+<script>
+let m = 'login', regOpen = true;
+(async () => { const s = await fetch('/api/public/settings').then(r => r.json()).catch(() => ({})); if (s.site_name) { $('#siteName').textContent = s.site_name; document.title = s.site_name; } regOpen = s.registration_open !== false; if (!regOpen) $('#tReg').style.display = 'none'; })();
+function mode(x) { m = x; $('#tLogin').classList.toggle('active', x === 'login'); $('#tReg').classList.toggle('active', x === 'reg'); $('#goTxt').textContent = x === 'login' ? 'دخول' : 'إنشاء الحساب'; $('#p').autocomplete = x === 'login' ? 'current-password' : 'new-password'; $('#meter').classList.toggle('hidden', x === 'login'); $('#meterTxt').textContent = ''; say(''); }
+function say(t, ok) { const e = $('#msg'); e.className = 'msg' + (t ? (ok ? ' ok' : ' err') : ''); e.textContent = t; }
+function showPw() { const i = $('#p'); const s = i.type === 'password'; i.type = s ? 'text' : 'password'; $('#eye').className = s ? 'fas fa-eye-slash' : 'fas fa-eye'; }
+$('#p').addEventListener('input', e => { if (m !== 'reg') return; const v = e.target.value; let sc = 0; if (v.length >= 6) sc++; if (v.length >= 10) sc++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) sc++; if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) sc++;
+  const L = [['ضعيفة', '#f87171'], ['مقبولة', '#fbbf24'], ['جيدة', '#60a5fa'], ['قوية', '#34d399'], ['ممتازة 💪', '#34d399']][v ? sc : 0]; const b = $('#meterBar'); b.style.width = (v ? Math.max(15, sc * 25) : 0) + '%'; b.style.background = L[1]; $('#meterTxt').textContent = v ? L[0] : ''; });
+async function submitForm(e) {
+  e.preventDefault(); say(''); const body = {username: $('#u').value.trim(), password: $('#p').value}; const btn = $('#go'); btn.disabled = true;
+  const r = await fetch(m === 'login' ? '/api/login' : '/api/register', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r => r.json()).catch(() => ({success: false, message: 'خطأ في الاتصال'}));
+  btn.disabled = false;
+  if (!r.success) return say(r.message || 'حدث خطأ');
+  if (m === 'login') location.href = r.redirect || '/dashboard'; else { say(r.message, true); mode('login'); say('تم إنشاء حسابك ✅ سجّل دخولك الآن', true); }
+}
+</script>
+</body>
+</html>
