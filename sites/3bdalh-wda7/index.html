@@ -1,0 +1,161 @@
+  <!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>صفحة عبدالله وضاح - HTML</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background-color: #f0f4f8;
+      color: #1e293b;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    .wrapper {
+      background: #ffffff;
+      max-width: 540px;
+      width: 100%;
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .profile-text h1 {
+      margin: 0;
+      font-size: 22px;
+      color: #0f172a;
+    }
+
+    .profile-text span {
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .message {
+      background: #f8fafc;
+      border-right: 4px solid #2563eb;
+      padding: 16px 18px;
+      border-radius: 10px;
+      line-height: 1.9;
+      font-size: 16px;
+      color: #334155;
+      margin-bottom: 22px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .chip {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 16px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .like-btn {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .like-btn:hover {
+      background: #2563eb;
+    }
+
+    .like-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <div class="profile">
+      <div class="avatar">ع</div>
+      <div class="profile-text">
+        <h1>عبدالله وضاح</h1>
+        <span>طالب في مدائن الفهد الثانوية</span>
+      </div>
+    </div>
+
+    <div class="message">
+      السلام عليكم ورحمة الله وبركاته،<br>
+      أقدّم لكم اليوم صفحتي البسيطة التي بنيتها باستخدام لغة <strong>HTML</strong> كمشروع لمادة المهارات الرقمية، وأتمنى أن تنال إعجابكم.
+    </div>
+
+    <div class="chips">
+      <div class="chip">الفصل: أولى ثامن (1/8)</div>
+      <div class="chip">المدرسة: مدائن الفهد الثانوية</div>
+      <div class="chip">المعلم: الأستاذ نضال</div>
+    </div>
+
+    <div class="footer">
+      <span>طلع صعب </span>
+      <button class="like-btn" id="greetBtn" onclick="greet()">إرسال تحية 👋</button>
+    </div>
+  </div>
+
+  <script>
+    function greet() {
+      const btn = document.getElementById("greetBtn");
+      btn.textContent = "حياك الله! ✨";
+      btn.style.background = "#16a34a";
+    }
+  </script>
+
+</body>
+</html>
