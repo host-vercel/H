@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAKAROT · full-stack</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-glow-1: rgba(0, 255, 180, 0.06);
+      --bg-glow-2: rgba(0, 180, 255, 0.05);
+      --bg-glow-3: rgba(0, 255, 120, 0.03);
+
+      --surface: rgba(6, 18, 16, 0.55);
+      --surface-2: rgba(6, 18, 16, 0.75);
+      --surface-3: rgba(0, 255, 180, 0.03);
+
+      --border: rgba(0, 255, 180, 0.1);
+      --border-strong: rgba(0, 255, 180, 0.25);
+      --divider: rgba(0, 255, 180, 0.08);
+
+      --text-primary: #d4fff0;
+      --text-secondary: #6f9e8e;
+      --text-muted: #2e5548;
+
+      --accent: #00ffb4;
+      --accent-soft: rgba(0, 255, 180, 0.15);
+      --accent-glow: rgba(0, 255, 180, 0.45);
+      --accent-glow-soft: rgba(0, 255, 180, 0.12);
+
+      --particle: rgba(180, 255, 230, 0.9);
+      --particle-glow: rgba(0, 255, 180, 0.6);
+      --line: rgba(0, 255, 180, 0.45);
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      background: var(--bg);
+      min-height: 100vh;
+      font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      color: var(--text-secondary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%, var(--bg-glow-1) 0%, transparent 45%),
+        radial-gradient(circle at 85% 75%, var(--bg-glow-2) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, var(--bg-glow-3) 0%, transparent 65%);
+      animation: ambientDrift 22s ease-in-out infinite alternate;
+    }
+    @keyframes ambientDrift {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.8; }
+      100% { transform: translate(-2%, 2%) scale(1.06); opacity: 1; }
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      min-height: 100vh;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      padding: 3rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--divider);
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 1.6rem;
+    }
+    .brand-mark {
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-mark svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 14px var(--accent-glow));
+    }
+    .brand-name {
+      font-size: clamp(2.2rem, 4vw, 3rem);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1;
+      text-shadow: 0 0 30px var(--accent-glow);
+    }
+    .brand-name .dot {
+      color: var(--accent);
+    }
+    .brand-role {
+      font-size: 0.72rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding-top: 0.6rem;
+      border-top: 1px solid var(--divider);
+    }
+    .brand-bio {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      max-width: 28ch;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      padding: 2rem 0;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.25s ease, gap 0.25s ease;
+    }
+    .nav-item::before {
+      content: '';
+      width: 22px;
+      height: 1px;
+      background: var(--text-muted);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .nav-item:hover {
+      color: var(--accent);
+      gap: 1.3rem;
+    }
+    .nav-item:hover::before {
+      width: 34px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    .sidebar-foot {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-size: 0.68rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .sidebar-foot .status {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--accent);
+    }
+    .sidebar-foot .status::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.75); }
+    }
+
+    .main {
+      padding: 3rem 3.5rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 5rem;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+      opacity: 0;
+      transform: translateY(24px);
+      animation: sectionReveal 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    }
+    .section:nth-of-type(1) { animation-delay: 0.05s; }
+    .section:nth-of-type(2) { animation-delay: 0.18s; }
+    .section:nth-of-type(3) { animation-delay: 0.31s; }
+    @keyframes sectionReveal {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      gap: 1.4rem;
+    }
+    .section-num {
+      font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      opacity: 0.85;
+    }
+    .section-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+    .section-rule {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--divider), transparent);
+    }
+
+    .intro-block {
+      font-size: clamp(1.4rem, 3vw, 2.1rem);
+      line-height: 1.35;
+      color: var(--text-primary);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      max-width: 24ch;
+    }
+    .intro-block em {
+      font-style: normal;
+      color: var(--accent);
+      text-shadow: 0 0 24px var(--accent-glow-soft);
+    }
+
+    .skills-rail {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      border-top: 1px solid var(--divider);
+      border-bottom: 1px solid var(--divider);
+    }
+    .skill-cell {
+      flex: 1 1 0;
+      min-width: 130px;
+      padding: 1.6rem 1.4rem;
+      border-right: 1px solid var(--divider);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      transition: background 0.3s ease;
+      cursor: default;
+      position: relative;
+      overflow: hidden;
+    }
+    .skill-cell:last-child {
+      border-right: none;
+    }
+    .skill-cell::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 2px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .skill-cell:hover {
+      background: var(--surface-3);
+    }
+    .skill-cell:hover::after {
+      transform: scaleX(1);
+    }
+    .skill-name {
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .skill-idx {
+      font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      letter-spacing: 0.15em;
+    }
+
+    .projects-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .project-row {
+      display: grid;
+      grid-template-columns: 60px 1fr auto;
+      gap: 2rem;
+      align-items: start;
+      padding: 2rem 1.8rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.3s ease, background 0.3s ease, transform 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .project-row::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--accent);
+      transform: scaleY(0);
+      transform-origin: top;
+      transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    .project-row:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      transform: translateX(4px);
+    }
+    .project-row:hover::before {
+      transform: scaleY(1);
+    }
+    .project-num {
+      font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      padding-top: 0.35rem;
+      opacity: 0.85;
+    }
+    .project-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      min-width: 0;
+    }
+    .project-name {
+      font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .project-summary {
+      font-size: 0.94rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      max-width: 52ch;
+    }
+    .project-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding-top: 0.3rem;
+    }
+    .project-tag {
+      font-size: 0.66rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      border: 1px solid var(--divider);
+      padding: 0.3rem 0.8rem;
+      border-radius: 2rem;
+    }
+    .project-aside {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-shrink: 0;
+      padding-top: 0.3rem;
+    }
+    .project-arrow {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-size: 1rem;
+      transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+    }
+    .project-row:hover .project-arrow {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      transform: rotate(-45deg);
+    }
+    .project-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.64rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .project-status::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+    .project-url {
+      font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      transition: color 0.25s ease;
+    }
+    .project-row:hover .project-url {
+      color: var(--accent);
+    }
+
+    .colophon {
+      padding-top: 2rem;
+      border-top: 1px solid var(--divider);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.68rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .colophon .accent {
+      color: var(--accent);
+    }
+
+    @media (max-width: 960px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: relative;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--divider);
+        padding: 2.5rem 2rem;
+        gap: 2rem;
+      }
+      .brand-bio {
+        max-width: 46ch;
+      }
+      .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        padding: 0;
+      }
+      .sidebar-foot {
+        flex-direction: row;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+      .main {
+        padding: 2.5rem 2rem 3rem;
+        gap: 3.5rem;
+      }
+    }
+    @media (max-width: 640px) {
+      .sidebar {
+        padding: 2rem 1.4rem;
+      }
+      .main {
+        padding: 2rem 1.4rem 3rem;
+        gap: 3rem;
+      }
+      .project-row {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        padding: 1.6rem 1.4rem;
+      }
+      .project-num {
+        padding-top: 0;
+      }
+      .project-aside {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding-top: 0;
+      }
+      .skills-rail {
+        flex-direction: column;
+      }
+      .skill-cell {
+        border-right: none;
+        border-bottom: 1px solid var(--divider);
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.2rem 1.2rem;
+      }
+      .skill-cell:last-child {
+        border-bottom: none;
+      }
+      .skill-cell::after {
+        width: 3px;
+        height: 100%;
+        top: 0;
+        left: 0;
+        bottom: auto;
+        transform: scaleY(0);
+        transform-origin: top;
+      }
+      .skill-cell:hover::after {
+        transform: scaleY(1);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00ffb4" stop-opacity="1"/>
+                <stop offset="100%" stop-color="#00ffb4" stop-opacity="0.15"/>
+              </linearGradient>
+            </defs>
+            <polygon points="50,6 92,30 92,70 50,94 8,70 8,30" fill="none" stroke="url(#g1)" stroke-width="1.5"/>
+            <polygon points="50,26 76,40 76,60 50,74 24,60 24,40" fill="none" stroke="url(#g1)" stroke-width="1"/>
+            <circle cx="50" cy="50" r="5" fill="#00ffb4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">KAKAROT<span class="dot">.</span></div>
+          <div class="brand-role">full-stack developer</div>
+        </div>
+        <p class="brand-bio">
+          Focused engineering from database to interface. Clean architecture,
+          honest code, no excess.
+        </p>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a class="nav-item" href="#work">Work</a>
+        <a class="nav-item" href="#stack">Stack</a>
+        <a class="nav-item" href="#about">About</a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="status">available for work</span>
+        <span>© 2024 KAKAROT</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="section" id="about">
+        <div class="section-head">
+          <span class="section-num">00</span>
+          <span class="section-label">Introduction</span>
+          <span class="section-rule"></span>
+        </div>
+        <p class="intro-block">
+          I build <em>reliable</em> web applications — from schema design and APIs
+          to the interface you actually use.
+        </p>
+      </section>
+
+      <section class="section" id="stack">
+        <div class="section-head">
+          <span class="section-num">01</span>
+          <span class="section-label">Stack</span>
+          <span class="section-rule"></span>
+        </div>
+        <div class="skills-rail">
+          <div class="skill-cell">
+            <span class="skill-name">PHP</span>
+            <span class="skill-idx">/ 01</span>
+          </div>
+          <div class="skill-cell">
+            <span class="skill-name">HTML</span>
+            <span class="skill-idx">/ 02</span>
+          </div>
+          <div class="skill-cell">
+            <span class="skill-name">CSS</span>
+            <span class="skill-idx">/ 03</span>
+          </div>
+          <div class="skill-cell">
+            <span class="skill-name">JavaScript</span>
+            <span class="skill-idx">/ 04</span>
+          </div>
+          <div class="skill-cell">
+            <span class="skill-name">SQL</span>
+            <span class="skill-idx">/ 05</span>
+          </div>
+          <div class="skill-cell">
+            <span class="skill-name">Python</span>
+            <span class="skill-idx">/ 06</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="work">
+        <div class="section-head">
+          <span class="section-num">02</span>
+          <span class="section-label">Selected Work</span>
+          <span class="section-rule"></span>
+        </div>
+        <div class="projects-list">
+          <a class="project-row" href="https://anonmsg.ct.ws" target="_blank" rel="noopener noreferrer">
+            <span class="project-num">001</span>
+            <div class="project-body">
+              <h3 class="project-name">AnonMsg</h3>
+              <p class="project-summary">
+                100% free secure anonymous messaging platform built for privacy first.
+              </p>
+              <div class="project-tags">
+                <span class="project-tag">PHP</span>
+                <span class="project-tag">SQL</span>
+                <span class="project-tag">JavaScript</span>
+              </div>
+            </div>
+            <div class="project-aside">
+              <span class="project-url">anonmsg.ct.ws</span>
+              <span class="project-arrow">↗</span>
+            </div>
+          </a>
+
+          <div class="project-row">
+            <span class="project-num">002</span>
+            <div class="project-body">
+              <h3 class="project-name">KAKAROT AI</h3>
+              <p class="project-summary">
+                100% free platform for leading AI models, currently under active development.
+              </p>
+              <div class="project-tags">
+                <span class="project-tag">Python</span>
+                <span class="project-tag">JavaScript</span>
+                <span class="project-tag">SQL</span>
+              </div>
+            </div>
+            <div class="project-aside">
+              <span class="project-status">Under development</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function() {
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+
+      let width, height;
+      let particles = [];
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const PARTICLE_COUNT = 130;
+      const MAX_DIST = 165;
+      const SPEED = 0.3;
+
+      function getColor(varName) {
+        return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      }
+
+      function initParticles() {
+        particles = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * SPEED * 2,
+            vy: (Math.random() - 0.5) * SPEED * 2,
+            r: Math.random() * 1.7 + 0.9,
+            glow: Math.random() * 0.5 + 0.5
+          });
+        }
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initParticles();
+      }
+
+      function draw() {
+        if (!width || !height) return;
+        ctx.clearRect(0, 0, width, height);
+
+        const particleColor = getColor('--particle');
+        const particleGlow = getColor('--particle-glow');
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < 0) { p.x = 0; p.vx *= -1; }
+          if (p.x > width) { p.x = width; p.vx *= -1; }
+          if (p.y < 0) { p.y = 0; p.vy *= -1; }
+          if (p.y > height) { p.y = height; p.vy *= -1; }
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = particleColor;
+          ctx.shadowBlur = 10 * p.glow;
+          ctx.shadowColor = particleGlow;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.lineWidth = 0.7;
+        for (let i = 0; i < particles.length; i++) {
+          const a = particles[i];
+          for (let j = i + 1; j < particles.length; j++) {
+            const b = particles[j];
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < MAX_DIST) {
+              const alpha = (1 - dist / MAX_DIST) * 0.42;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.strokeStyle = `rgba(0, 255, 180, ${alpha})`;
+              ctx.stroke();
+            }
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      draw();
+    })();
+  </script>
+</body>
+</html>
