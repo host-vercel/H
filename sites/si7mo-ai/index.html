@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark" data-accent="aurora">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a10">
+<title>SIMO AI — مساعدك الذكي</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- ======= أيقونات SVG (sprite) ======= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="lm-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d1a33"/><stop offset=".55" stop-color="#0e0d18"/><stop offset="1" stop-color="#07070d"/></linearGradient>
+    <linearGradient id="lm-ribbon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9bcff"/><stop offset=".45" stop-color="#8b7cff"/><stop offset=".8" stop-color="#5b8cff"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+    <linearGradient id="lm-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6dd"/><stop offset=".5" stop-color="#f6d58a"/><stop offset="1" stop-color="#dba24a"/></linearGradient>
+    <linearGradient id="lm-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa" stop-opacity=".8"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#f472b6" stop-opacity=".65"/></linearGradient>
+    <filter id="lm-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <symbol id="logo-mark" viewBox="0 0 64 64">
+    <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#lm-bg)"/>
+    <rect x="2" y="2" width="60" height="60" rx="18" fill="none" stroke="url(#lm-edge)" stroke-width="1.4"/>
+    <path d="M41.5 19.5 C37.5 13.5 24.5 14 22.6 22.5 C20.8 30.8 41 30.2 42 39.3 C43 48.4 28 51 21.8 44.6" fill="none" stroke="url(#lm-ribbon)" stroke-width="5.4" stroke-linecap="round" filter="url(#lm-glow)"/>
+    <path d="M48.5 9.5 l1.9 5.1 5.1 1.9 -5.1 1.9 -1.9 5.1 -1.9 -5.1 -5.1 -1.9 5.1 -1.9z" fill="url(#lm-gold)"/>
+    <circle cx="15.5" cy="49.5" r="1.6" fill="url(#lm-gold)" opacity=".9"/>
+  </symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20L16 8"/><path d="M14 4l1 2.5L17.5 8 15 9.5 14 12l-1-2.5L10.5 8 13 6.5z"/><path d="M19 14l.6 1.6 1.6.6-1.6.6L19 18.4l-.6-1.6-1.6-.6 1.6-.6z"/></symbol>
+  <symbol id="i-gallery" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1112 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 19a2 2 0 004 0"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 012-2h9"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1110 4a6.5 6.5 0 0010 10z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.5 0 2.5-1 2.5-2.3 0-.7-.3-1.3-.8-1.8-.5-.5-.7-1-.7-1.6 0-1.2 1-2.1 2.2-2.1H17a4 4 0 004-4c0-3.3-4-6.2-9-6.2z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 000 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.5-2.6a7 7 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 17l2-9 4.5 4L12 6l2.5 6L19 8l2 9H3z"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M13 4l-2 16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14.5-4M4 4v4h4M4 13a8 8 0 0014.5 4M20 20v-4h-4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.6 0l3-3a4 4 0 00-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 00-5.6 0l-3 3a4 4 0 005.6 5.6l1-1"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></symbol>
+  <symbol id="i-fliph" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M9 7L4 12l5 5V7zM15 7l5 5-5 5V7z"/></symbol>
+  <symbol id="i-flipv" viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M7 9l5-5 5 5H7zM7 15l5 5 5-5H7z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.1L12 17l-5.6 3 1.2-6.1L3 9.6l6.3-.8L12 3z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6a3 3 0 10-3 3h12a3 3 0 10-3-3v12a3 3 0 103-3H6a3 3 0 103 3V6z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4V5z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5V3z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+</svg>
+
+<div class="ambient" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="grain"></span></div>
+
+<!-- ======= شاشة الدخول ======= -->
+<section id="auth-screen" class="screen hidden">
+  <div class="auth-shell">
+    <div class="auth-brandside">
+      <div class="auth-brandtop">
+        <svg class="logo-mark big-logo"><use href="#logo-mark"/></svg>
+        <div class="brand-word big"><span>SIMO</span><b>AI</b></div>
+      </div>
+      <h1 class="auth-headline">ذكاء اصطناعي <span class="grad-text">فاخر</span><br>يفهمك… وينفّذ بسرعة.</h1>
+      <p class="auth-sub">محادثة فورية، توليد صور خارق، تعديل احترافي بالإضاءة والألوان في أقل من ثانية، وبناء مواقع كاملة ونشرها برابط حقيقي.</p>
+      <ul class="auth-feats">
+        <li><svg class="ic"><use href="#i-zap"/></svg><span><b>سرعة قصوى</b> — ردود بث مباشر وتوليد بدون انتظار</span></li>
+        <li><svg class="ic"><use href="#i-sliders"/></svg><span><b>محرر صور فوري</b> — إضاءة، تعريض، ألوان، فلاتر، مقارنة قبل/بعد</span></li>
+        <li><svg class="ic"><use href="#i-globe"/></svg><span><b>منشئ المواقع</b> — موقع كامل بالذكاء الاصطناعي ونشره فوراً</span></li>
+      </ul>
+      <div class="auth-orb"><span class="orb-core"></span></div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">تسجيل الدخول</button>
+        <button class="auth-tab" data-tab="register">حساب جديد</button>
+      </div>
+      <form id="login-form" class="auth-form">
+        <label class="auth-field"><span>البريد الإلكتروني</span>
+          <div class="inp-wrap"><svg class="ic"><use href="#i-message"/></svg><input type="email" id="login-email" placeholder="name@example.com" required autocomplete="email" dir="ltr"></div>
+        </label>
+        <label class="auth-field"><span>كلمة المرور</span>
+          <div class="inp-wrap"><svg class="ic"><use href="#i-lock"/></svg><input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password"></div>
+        </label>
+        <button type="submit" class="btn-primary wide lg">دخول إلى SIMO AI</button>
+      </form>
+      <form id="register-form" class="auth-form hidden">
+        <label class="auth-field"><span>الاسم (اختياري)</span>
+          <div class="inp-wrap"><svg class="ic"><use href="#i-sparkles"/></svg><input type="text" id="register-name" placeholder="اسمك"></div>
+        </label>
+        <label class="auth-field"><span>البريد الإلكتروني</span>
+          <div class="inp-wrap"><svg class="ic"><use href="#i-message"/></svg><input type="email" id="register-email" placeholder="name@example.com" required autocomplete="email" dir="ltr"></div>
+        </label>
+        <label class="auth-field"><span>كلمة المرور</span>
+          <div class="inp-wrap"><svg class="ic"><use href="#i-lock"/></svg><input type="password" id="register-password" placeholder="6 أحرف على الأقل" required autocomplete="new-password"></div>
+        </label>
+        <button type="submit" class="btn-primary wide lg">إنشاء الحساب</button>
+      </form>
+      <div id="auth-error" class="form-error"></div>
+      <div class="auth-footnote">محمي بتشفير الجلسات · خطط FREE و SIMO PRO و DIMO PRO</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= شاشة الصيانة ======= -->
+<section id="maintenance-screen" class="screen hidden">
+  <div class="maint-wrap">
+    <div class="maint-icon"><svg class="ic"><use href="#i-settings"/></svg></div>
+    <h1>الموقع في وضع الصيانة</h1>
+    <p>نعمل حالياً على تحسين الخدمة. يرجى المحاولة لاحقاً.</p>
+  </div>
+</section>
+
+<!-- ======= التطبيق ======= -->
+<div id="app" class="hidden">
+  <div id="dry-run-banner" class="dry-run-banner hidden">وضع تجريبي آمن (Dry-Run) — لا تُستهلك أرصدة حقيقية</div>
+  <div id="provider-banner" class="provider-banner hidden"></div>
+
+  <!-- القائمة الجانبية -->
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-head">
+      <a class="sidebar-brand" href="#" id="sidebar-brand" title="محادثة جديدة">
+        <svg class="logo-mark"><use href="#logo-mark"/></svg>
+        <span class="brand-word"><span>SIMO</span><b>AI</b></span>
+      </a>
+      <button class="icon-btn ghost" id="sidebar-close" title="إغلاق"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <button class="btn-new-chat" id="new-chat-btn"><svg class="ic"><use href="#i-plus"/></svg><span>محادثة جديدة</span><kbd>Ctrl ⇧ O</kbd></button>
+    <nav class="sidebar-nav">
+      <button class="sidebar-link" id="sidebar-studio-btn"><span class="sl-ic accent"><svg class="ic"><use href="#i-wand"/></svg></span><span class="sl-txt"><b>استوديو الصور</b><small>توليد · تعديل فوري · معرض</small></span></button>
+      <button class="sidebar-link" id="sidebar-sites-btn"><span class="sl-ic gold"><svg class="ic"><use href="#i-globe"/></svg></span><span class="sl-txt"><b>مواقعي <i class="pro-tag">DIMO PRO</i></b><small>ابنِ موقعاً وانشره برابط حقيقي</small></span></button>
+    </nav>
+    <div class="sidebar-search"><svg class="ic"><use href="#i-search"/></svg><input id="conv-search" placeholder="ابحث في المحادثات..."></div>
+    <div class="sidebar-scroll">
+      <div class="sidebar-section">
+        <div class="section-title">المحادثات</div>
+        <div id="conv-list" class="conv-list"></div>
+      </div>
+      <div class="sidebar-section quota-box">
+        <div class="section-title">حصص اليوم</div>
+        <div class="quota-row"><span>المحادثات</span><span id="quota-chats" class="num" dir="ltr">0/0</span></div>
+        <div class="quota-bar"><div id="quota-chats-bar"></div></div>
+        <div class="quota-row"><span>التوليد</span><span id="quota-gens" class="num" dir="ltr">0/0</span></div>
+        <div class="quota-bar"><div id="quota-gens-bar"></div></div>
+        <div class="quota-plan" id="quota-plan"></div>
+      </div>
+      <div class="sidebar-section redeem-box">
+        <div class="section-title">تفعيل كود اشتراك</div>
+        <div class="redeem-row">
+          <input id="redeem-input" placeholder="أدخل الكود (يبدأ بـ ai)" dir="ltr">
+          <button id="redeem-btn" class="btn-small">تفعيل</button>
+        </div>
+      </div>
+      <div class="sidebar-section export-box">
+        <div class="section-title">تصدير المحادثات</div>
+        <div class="export-row">
+          <a href="/api/export/chats?format=json" class="btn-small ghost"><svg class="ic"><use href="#i-download"/></svg>JSON</a>
+          <a href="/api/export/chats?format=md" class="btn-small ghost"><svg class="ic"><use href="#i-download"/></svg>Markdown</a>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar-foot">
+      <div class="user-card">
+        <div class="user-avatar" id="user-avatar">S</div>
+        <div class="user-meta">
+          <div id="user-name" class="user-name"></div>
+          <div id="user-email" class="user-email"></div>
+        </div>
+        <button class="icon-btn ghost small" id="palette-btn" title="لوحة الأوامر (Ctrl+K)"><svg class="ic"><use href="#i-command"/></svg></button>
+      </div>
+      <div class="foot-actions">
+        <button id="admin-btn" class="btn-small ghost hidden"><svg class="ic"><use href="#i-settings"/></svg>لوحة الإدارة</button>
+        <button id="logout-btn" class="btn-small danger"><svg class="ic"><use href="#i-logout"/></svg>خروج</button>
+      </div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div class="topbar-side">
+      <button class="icon-btn" id="menu-btn" title="القائمة الجانبية"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <div class="brand">
+        <svg class="logo-mark sm"><use href="#logo-mark"/></svg>
+        <span class="brand-word"><span>SIMO</span><b>AI</b></span>
+      </div>
+    </div>
+    <div class="topbar-side end">
+      <button class="top-pill hide-sm" id="sites-open-btn" title="مواقعي — DIMO PRO"><svg class="ic"><use href="#i-globe"/></svg><span>مواقعي</span></button>
+      <button class="top-pill" id="studio-open-btn" title="استوديو الصور"><svg class="ic"><use href="#i-wand"/></svg><span class="hide-sm">استوديو الصور</span></button>
+      <button class="icon-btn" id="theme-btn" title="المظهر"><svg class="ic"><use href="#i-palette"/></svg></button>
+      <button id="bell-btn" class="icon-btn bell-btn hidden" title="الإشعارات"><svg class="ic"><use href="#i-bell"/></svg><span id="bell-count" class="bell-count hidden"></span></button>
+      <div class="topbar-avatar" id="topbar-avatar">S</div>
+    </div>
+  </header>
+
+  <!-- لوحة المظهر والألوان -->
+  <div id="theme-panel" class="theme-panel hidden">
+    <div class="tp-title">المظهر</div>
+    <div class="tp-themes">
+      <button class="tp-theme" data-theme-set="dark"><svg class="ic"><use href="#i-moon"/></svg>داكن</button>
+      <button class="tp-theme" data-theme-set="light"><svg class="ic"><use href="#i-sun"/></svg>فاتح</button>
+    </div>
+    <div class="tp-title">لون الوهج</div>
+    <div class="tp-accents">
+      <button class="accent-dot" data-accent="aurora" title="Aurora" style="--d1:#8b7cff;--d2:#5b8cff;--d3:#f472b6"></button>
+      <button class="accent-dot" data-accent="gold" title="Gold" style="--d1:#f6d58a;--d2:#e0a94f;--d3:#fff1c9"></button>
+      <button class="accent-dot" data-accent="ocean" title="Ocean" style="--d1:#38bdf8;--d2:#6366f1;--d3:#22d3ee"></button>
+      <button class="accent-dot" data-accent="emerald" title="Emerald" style="--d1:#34d399;--d2:#10b981;--d3:#a7f3d0"></button>
+      <button class="accent-dot" data-accent="rose" title="Rose" style="--d1:#fb7185;--d2:#f472b6;--d3:#fda4af"></button>
+    </div>
+  </div>
+
+  <main class="chat-area" id="chat-area">
+    <div id="welcome" class="welcome">
+      <div class="welcome-hero">
+        <div class="hero-orb"><span class="orb-core"></span><svg class="logo-mark hero-logo"><use href="#logo-mark"/></svg></div>
+      </div>
+      <h1>مرحباً بك في <span class="grad-text">SIMO AI</span></h1>
+      <h2>كيف يمكنني مساعدتك اليوم؟</h2>
+      <div id="welcome-models" class="welcome-models hidden"></div>
+      <div class="suggestions">
+        <button class="suggestion" data-mode="chat" data-prompt="ساعدني في بناء فكرة مشروع: "><span class="s-icon"><svg class="ic"><use href="#i-sparkles"/></svg></span><span class="s-txt"><b>محادثة ذكية</b><small>اسأل، اكتب، حلّل، وأنجز أي مهمة</small></span></button>
+        <button class="suggestion" data-mode="image"><span class="s-icon c-violet"><svg class="ic"><use href="#i-image"/></svg></span><span class="s-txt"><b>توليد صورة</b><small>وصف نصي ← صورة فنية مذهلة</small></span></button>
+        <button class="suggestion" data-act="studio-edit"><span class="s-icon c-sky"><svg class="ic"><use href="#i-sliders"/></svg></span><span class="s-txt"><b>تعديل صورة فوري</b><small>إضاءة · ألوان · فلاتر · مقارنة قبل/بعد</small></span></button>
+        <button class="suggestion" data-act="sites"><span class="s-icon c-gold"><svg class="ic"><use href="#i-globe"/></svg></span><span class="s-txt"><b>ابنِ موقعاً كاملاً</b><small>بالذكاء الاصطناعي وانشره برابط حقيقي</small></span></button>
+        <button class="suggestion" data-mode="video"><span class="s-icon c-rose"><svg class="ic"><use href="#i-video"/></svg></span><span class="s-txt"><b>فيديو حي من صورتك</b><small>حوّل صورتك إلى فيديو متحرك · 5 يومياً مجاناً</small></span></button>
+        <button class="suggestion" data-act="studio"><span class="s-icon c-emerald"><svg class="ic"><use href="#i-gallery"/></svg></span><span class="s-txt"><b>استوديو الصور</b><small>توليد ومعرض وكل أدوات التعديل</small></span></button>
+      </div>
+      <div class="welcome-chips">
+        <span class="w-chip"><svg class="ic"><use href="#i-zap"/></svg>ردود فورية بث مباشر</span>
+        <span class="w-chip"><svg class="ic"><use href="#i-sliders"/></svg>تعديل فوري في أقل من ثانية</span>
+        <span class="w-chip"><svg class="ic"><use href="#i-code"/></svg>معاينة HTML داخل المحادثة</span>
+        <span class="w-chip"><svg class="ic"><use href="#i-globe"/></svg>نشر مواقع بدومين فرعي</span>
+      </div>
+    </div>
+    <div id="messages" class="messages"></div>
+  </main>
+
+  <button id="scroll-bottom" class="scroll-bottom hidden" title="النزول للأسفل"><svg class="ic"><use href="#i-arrow-down"/></svg></button>
+
+  <div class="composer-wrap">
+    <div id="mode-bar" class="mode-bar hidden">
+      <span class="mode-pill"><span id="mode-icon"><svg class="ic"><use href="#i-message"/></svg></span> <span id="mode-label"></span></span>
+      <div id="mode-extra" class="mode-extra"></div>
+      <button id="mode-enhance-btn" class="chip-action hidden" title="حسّن الوصف بالذكاء الاصطناعي"><svg class="ic"><use href="#i-sparkles"/></svg><span>حسّن الوصف</span></button>
+      <button id="mode-close" class="chip-x" title="إلغاء الوضع"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div id="attach-bar" class="attach-bar hidden"></div>
+    <div class="composer">
+      <div class="composer-main">
+        <textarea id="input" rows="1" placeholder="اكتب رسالتك هنا..."></textarea>
+      </div>
+      <div class="composer-tools">
+        <div class="ct-right">
+          <button class="tool-btn" id="attach-btn" title="إرفاق ملف"><svg class="ic"><use href="#i-clip"/></svg><span class="hide-sm">إرفاق</span></button>
+          <div class="model-wrap">
+            <button class="tool-btn model-btn" id="model-btn" title="اختيار الموديل"><img id="model-btn-logo" class="model-btn-logo" src="/favicon.svg" alt=""><span id="model-btn-label" class="hide-sm">SIMO AI</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+            <div id="model-menu" class="model-menu hidden"></div>
+          </div>
+          <div class="mode-wrap">
+            <button class="tool-btn mode-btn" id="mode-btn" title="تغيير الوضع"><svg class="ic"><use href="#i-sparkles"/></svg><span id="mode-btn-label">محادثة</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+            <div id="mode-menu" class="mode-menu hidden">
+              <button class="mode-opt" data-modeopt="chat"><svg class="ic"><use href="#i-message"/></svg><span><b>محادثة</b><small>رد فوري وبث مباشر</small></span></button>
+              <button class="mode-opt" data-modeopt="image"><svg class="ic"><use href="#i-image"/></svg><span><b>توليد صورة</b><small>من وصف نصي</small></span></button>
+              <button class="mode-opt" data-modeopt="image_edit"><svg class="ic"><use href="#i-wand"/></svg><span><b>تعديل وتحسين صورة</b><small>تكبير بالذكاء الاصطناعي</small></span></button>
+              <button class="mode-opt" data-modeopt="music"><svg class="ic"><use href="#i-music"/></svg><span><b>إنشاء موسيقى</b><small>قريباً</small></span></button>
+              <button class="mode-opt" data-modeopt="video"><svg class="ic"><use href="#i-video"/></svg><span><b>فيديو حي (Live Portrait)</b><small>حوّل صورتك إلى فيديو متحرك · 5 يومياً مجاناً</small></span></button>
+            </div>
+          </div>
+          <button class="tool-btn" id="mic-btn" title="إدخال صوتي"><svg class="ic"><use href="#i-mic"/></svg><span class="hide-sm">صوت</span></button>
+        </div>
+        <div class="ct-left">
+          <div class="composer-hint hide-sm" id="composer-hint">Enter للإرسال · Shift+Enter لسطر جديد</div>
+          <button class="send-btn" id="send-btn" title="إرسال"><svg class="ic"><use href="#i-send"/></svg></button>
+          <button class="send-btn stop-btn hidden" id="stop-btn" title="إيقاف"><svg class="ic"><use href="#i-stop"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="composer-note">قد يخطئ SIMO AI أحياناً — تحقق من المعلومات المهمة.</div>
+  </div>
+
+  <!-- لوحة الإشعارات -->
+  <div id="notif-panel" class="notif-panel hidden">
+    <div class="notif-head"><span>الإشعارات</span><button id="notif-close" class="icon-btn ghost small"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="notif-list" class="notif-list"></div>
+  </div>
+</div>
+
+<!-- ======= استوديو الصور ======= -->
+<div id="studio-modal" class="modal hidden">
+  <div class="studio-panel modal-panel">
+    <div class="modal-head">
+      <div class="modal-title"><span class="mt-ic"><svg class="ic"><use href="#i-wand"/></svg></span> استوديو الصور</div>
+      <button id="studio-close" class="icon-btn ghost"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="studio-tabs modal-tabs">
+      <button class="studio-tab active" data-stab="generate"><svg class="ic"><use href="#i-sparkles"/></svg> توليد صورة</button>
+      <button class="studio-tab" data-stab="edit"><svg class="ic"><use href="#i-sliders"/></svg> تعديل وتحسين</button>
+      <button class="studio-tab" data-stab="gallery"><svg class="ic"><use href="#i-gallery"/></svg> المعرض</button>
+    </div>
+    <div class="studio-body">
+      <!-- توليد -->
+      <div class="studio-pane" id="studio-pane-generate">
+        <div class="field-head"><label class="field-label">وصف الصورة</label><button id="studio-enhance-btn" class="btn-link"><svg class="ic"><use href="#i-sparkles"/></svg> حسّن الوصف بالذكاء الاصطناعي</button></div>
+        <textarea id="studio-prompt" class="area" rows="3" placeholder="مثال: مدينة مستقبلية تحلق فوق السحاب وقت الغروب، أسلوب سينمائي، إضاءة ذهبية..."></textarea>
+        <label class="field-label">المقاس</label>
+        <div id="studio-sizes" class="size-chips"></div>
+        <button id="studio-gen-btn" class="btn-primary wide lg"><svg class="ic"><use href="#i-sparkles"/></svg> توليد الصورة</button>
+        <div id="studio-gen-progress" class="gen-progress hidden">
+          <div class="gen-progress-text"><span class="spinner"></span> <span id="studio-gen-status">جارٍ التوليد...</span></div>
+          <div class="gen-progress-bar"><div id="studio-gen-bar"></div></div>
+        </div>
+        <div id="studio-gen-result" class="studio-result"></div>
+      </div>
+      <!-- تعديل -->
+      <div class="studio-pane hidden" id="studio-pane-edit">
+        <div class="edit-layout">
+          <div class="edit-visual">
+            <div id="studio-edit-drop" class="drop-zone">
+              <input type="file" id="studio-edit-file" accept="image/png,image/jpeg,image/webp" hidden>
+              <div id="studio-edit-placeholder" class="drop-placeholder"><span class="dp-ic"><svg class="ic"><use href="#i-upload"/></svg></span><b>اضغط لاختيار صورة</b><small>أو اسحب الصورة وأفلتها هنا · PNG / JPEG / WebP</small></div>
+              <img id="studio-edit-preview" class="edit-preview hidden" alt="معاينة">
+            </div>
+            <div class="edit-quick">
+              <button class="btn-small ghost" id="adj-rotate" title="تدوير 90°"><svg class="ic"><use href="#i-rotate"/></svg> تدوير</button>
+              <button class="btn-small ghost" id="adj-fliph" title="قلب أفقي"><svg class="ic"><use href="#i-fliph"/></svg> قلب أفقي</button>
+              <button class="btn-small ghost" id="adj-flipv" title="قلب عمودي"><svg class="ic"><use href="#i-flipv"/></svg> قلب عمودي</button>
+              <button class="btn-small ghost" id="adj-reset" title="إعادة ضبط"><svg class="ic"><use href="#i-refresh"/></svg> إعادة ضبط</button>
+            </div>
+          </div>
+          <div class="edit-controls">
+            <div class="field-head"><label class="field-label">فلاتر جاهزة</label><span class="speed-tag"><svg class="ic"><use href="#i-zap"/></svg> فوري</span></div>
+            <div id="studio-edit-presets" class="preset-chips"></div>
+            <div class="field-head"><label class="field-label">الإضاءة والألوان</label><button class="btn-link" id="adj-reset2">تصفير</button></div>
+            <div id="studio-edit-sliders" class="sliders"></div>
+            <button id="studio-edit-apply" class="btn-primary wide lg"><svg class="ic"><use href="#i-zap"/></svg> تطبيق فوري</button>
+            <div class="adj-note" id="adj-note">التعديل الفوري يتم على الخادم في أقل من ثانية ويحفظ النتيجة في المعرض.</div>
+            <div class="ai-divider"><span>أو بالذكاء الاصطناعي</span></div>
+            <label class="field-label">عامل التكبير والتحسين</label>
+            <div id="studio-edit-scales" class="size-chips"></div>
+            <button id="studio-edit-btn" class="btn-secondary wide"><svg class="ic"><use href="#i-wand"/></svg> تكبير وتحسين بالذكاء الاصطناعي</button>
+            <div id="studio-edit-progress" class="gen-progress hidden">
+              <div class="gen-progress-text"><span class="spinner"></span> <span id="studio-edit-status">جارٍ التحسين...</span></div>
+              <div class="gen-progress-bar"><div id="studio-edit-bar"></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="studio-edit-result" class="studio-result"></div>
+      </div>
+      <!-- المعرض -->
+      <div class="studio-pane hidden" id="studio-pane-gallery">
+        <div id="gallery-filters" class="gallery-filters">
+          <button class="filter-chip active" data-filter="all">الكل</button>
+          <button class="filter-chip" data-filter="image">توليد</button>
+          <button class="filter-chip" data-filter="image_edit">تحسين AI</button>
+          <button class="filter-chip" data-filter="image_adjust">تعديل فوري</button>
+          <button class="filter-chip" data-filter="video">فيديو حي</button>
+        </div>
+        <div id="studio-gallery" class="gallery-grid"></div>
+        <div id="studio-gallery-empty" class="empty-state hidden">لا توجد صور محفوظة بعد — ابدأ بتوليد صورة جديدة.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= عارض الصورة ======= -->
+<div id="lightbox" class="modal hidden">
+  <div class="lightbox-panel">
+    <div class="lightbox-head">
+      <span id="lightbox-title">صورة</span>
+      <div class="lightbox-actions">
+        <button id="lightbox-upscale" class="btn-small"><svg class="ic"><use href="#i-sliders"/></svg> تعديل وتحسين</button>
+        <a id="lightbox-download" class="btn-small ghost" download><svg class="ic"><use href="#i-download"/></svg> تنزيل</a>
+        <button id="lightbox-close" class="icon-btn ghost"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <img id="lightbox-img" alt="">
+  </div>
+</div>
+
+<!-- ======= مواقعي (DIMO PRO) ======= -->
+<div id="sites-modal" class="modal hidden">
+  <div class="sites-panel modal-panel">
+    <div class="modal-head">
+      <div class="modal-title">
+        <button id="site-back-btn" class="icon-btn ghost small hidden" title="رجوع"><svg class="ic"><use href="#i-back"/></svg></button>
+        <span class="mt-ic gold"><svg class="ic"><use href="#i-globe"/></svg></span> <span id="sites-modal-title">مواقعي</span>
+      </div>
+      <button id="sites-close" class="icon-btn ghost"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+
+    <!-- مقفل لغير DIMO PRO -->
+    <div id="sites-locked" class="sites-locked hidden">
+      <div class="lock-orb"><svg class="ic"><use href="#i-crown"/></svg></div>
+      <h2>بناء المواقع ونشرها في خطة <span class="grad-gold">DIMO PRO</span></h2>
+      <p>اكتب فكرة موقعك وسيبني لك SIMO AI موقعاً كاملاً متعدد الصفحات، عدّله كما تشاء، وانشره فوراً برابط حقيقي ودومين فرعي خاص بك.</p>
+      <div class="lock-feats">
+        <span><svg class="ic"><use href="#i-check"/></svg> توليد موقع كامل بالذكاء الاصطناعي</span>
+        <span><svg class="ic"><use href="#i-check"/></svg> قاعدة بيانات حقيقية (رسائل، حجوزات، منتجات)</span>
+        <span><svg class="ic"><use href="#i-check"/></svg> محرر ملفات ومعاينة مباشرة</span>
+        <span><svg class="ic"><use href="#i-check"/></svg> نشر فوري + دومين فرعي + ZIP</span>
+      </div>
+      <button id="sites-unlock-btn" class="btn-primary lg"><svg class="ic"><use href="#i-crown"/></svg> تفعيل كود DIMO PRO</button>
+    </div>
+
+    <!-- القائمة + منشئ الموقع -->
+    <div id="sites-list-view" class="sites-list-view">
+      <div class="site-builder">
+        <div class="sb-head"><span class="sb-ic"><svg class="ic"><use href="#i-sparkles"/></svg></span><div><b>أنشئ موقعاً جديداً بالذكاء الاصطناعي</b><small>اكتب فكرتك وسيتم توليد موقع كامل (HTML/CSS/JS) مع قاعدة بيانات حقيقية جاهز للنشر</small></div></div>
+        <div class="sb-grid">
+          <input id="site-title" class="inp" placeholder="اسم الموقع (اختياري)">
+          <button id="site-enhance-btn" class="btn-link"><svg class="ic"><use href="#i-sparkles"/></svg> حسّن الوصف</button>
+        </div>
+        <textarea id="site-prompt" class="area" rows="3" placeholder="مثال: موقع شخصي فخم لمصور فوتوغرافي، تصميم داكن، معرض صور، صفحة تواصل، ألوان ذهبية..."></textarea>
+        <div class="sb-actions">
+          <button id="site-gen-btn" class="btn-primary lg"><svg class="ic"><use href="#i-wand"/></svg> توليد الموقع</button>
+          <span class="sb-hint">أو افتح محرراً فارغاً بالأسفل</span>
+        </div>
+        <div id="site-gen-progress" class="gen-progress hidden">
+          <div class="gen-progress-text"><span class="spinner"></span> <span id="site-gen-status">جارٍ تصميم الموقع...</span> <span id="site-gen-chars" class="gp-chars" dir="ltr"></span></div>
+          <div class="gen-progress-bar"><div id="site-gen-bar"></div></div>
+          <pre id="site-gen-tail" class="site-gen-tail" dir="ltr"></pre>
+        </div>
+      </div>
+      <div class="sites-list-head"><span class="field-label">مواقعي</span><span id="sites-count" class="admin-muted"></span></div>
+      <div id="sites-grid" class="sites-grid"></div>
+      <div id="sites-empty" class="empty-state hidden">لا توجد مواقع بعد — اكتب فكرة موقعك بالأعلى واضغط «توليد الموقع».</div>
+    </div>
+
+    <!-- محرر الموقع -->
+    <div id="sites-editor-view" class="sites-editor-view hidden">
+      <div class="se-bar">
+        <div class="se-meta">
+          <input id="site-edit-title" class="inp slim" placeholder="اسم الموقع">
+          <div class="slug-box"><span dir="ltr">/s/</span><input id="site-edit-slug" class="inp slim" dir="ltr" placeholder="my-site"><button id="site-save-meta" class="btn-small ghost" title="حفظ الاسم والرابط"><svg class="ic"><use href="#i-save"/></svg> حفظ</button></div>
+          <span id="site-edit-status" class="badge">مسودة</span>
+          <span id="site-edit-views" class="admin-muted"></span>
+        </div>
+        <div class="se-actions">
+          <button id="site-publish-btn" class="btn-primary sm"><svg class="ic"><use href="#i-upload"/></svg> نشر</button>
+          <button id="site-unpublish-btn" class="btn-small ghost hidden"><svg class="ic"><use href="#i-lock"/></svg> إلغاء النشر</button>
+          <a id="site-open-link" class="btn-small ghost hidden" target="_blank" rel="noopener"><svg class="ic"><use href="#i-external"/></svg> فتح</a>
+          <button id="site-copy-link" class="btn-small ghost hidden"><svg class="ic"><use href="#i-link"/></svg> نسخ الرابط</button>
+          <a id="site-zip" class="btn-small ghost" href="#" target="_blank" rel="noopener"><svg class="ic"><use href="#i-download"/></svg> ZIP</a>
+          <button id="site-db-btn" class="btn-small ghost"><svg class="ic"><use href="#i-layers"/></svg> قاعدة البيانات</button>
+          <button id="site-delete-btn" class="btn-small danger"><svg class="ic"><use href="#i-trash"/></svg> حذف</button>
+        </div>
+      </div>
+      <div id="site-urls" class="site-urls hidden"></div>
+      <div class="se-workspace">
+        <div class="se-files">
+          <div class="se-pane-head"><span><svg class="ic"><use href="#i-folder"/></svg> الملفات</span></div>
+          <div id="site-files-list" class="site-files-list"></div>
+          <div class="se-newfile">
+            <input id="site-newfile-input" class="inp slim" dir="ltr" placeholder="about.html أو css/style.css">
+            <button id="site-newfile-add" class="btn-small"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+        </div>
+        <div class="se-editor">
+          <div class="se-pane-head">
+            <span id="site-file-path" class="mono" dir="ltr">index.html</span>
+            <div class="se-pane-actions">
+              <button id="site-save-file" class="btn-small"><svg class="ic"><use href="#i-save"/></svg> حفظ</button>
+            </div>
+          </div>
+          <textarea id="site-file-editor" class="code-editor" dir="ltr" spellcheck="false" placeholder="اكتب الكود هنا..."></textarea>
+        </div>
+        <div class="se-preview">
+          <div class="se-pane-head">
+            <span><svg class="ic"><use href="#i-eye"/></svg> معاينة مباشرة</span>
+            <div class="se-pane-actions">
+              <button class="btn-small ghost site-device-btn active" data-width="100%"><svg class="ic"><use href="#i-message"/></svg></button>
+              <button class="btn-small ghost site-device-btn" data-width="390px"><svg class="ic"><use href="#i-image"/></svg></button>
+              <button id="site-preview-reload" class="btn-small ghost" title="تحديث"><svg class="ic"><use href="#i-refresh"/></svg></button>
+            </div>
+          </div>
+          <div class="se-preview-stage"><iframe id="site-preview-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups" referrerpolicy="no-referrer"></iframe></div>
+        </div>
+      </div>
+      <div id="site-db-view" class="se-db-view hidden">
+        <div class="se-pane-head">
+          <span><svg class="ic"><use href="#i-layers"/></svg> قاعدة بيانات الموقع <span id="site-db-total" class="admin-muted"></span></span>
+          <div class="se-pane-actions">
+            <span class="admin-muted db-api-hint">واجهة المواقع: <code dir="ltr">api/&lt;collection&gt;</code></span>
+            <button id="site-db-refresh" class="btn-small ghost" title="تحديث"><svg class="ic"><use href="#i-refresh"/></svg> تحديث</button>
+          </div>
+        </div>
+        <div id="site-db-collections" class="db-coll-list"></div>
+        <div id="site-db-records" class="db-records"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= لوحة الإدارة ======= -->
+<div id="admin-modal" class="modal hidden">
+  <div class="admin-panel modal-panel">
+    <div class="modal-head">
+      <div class="modal-title"><span class="mt-ic"><svg class="ic"><use href="#i-settings"/></svg></span> لوحة الإدارة — SIMO AI</div>
+      <button id="admin-close" class="icon-btn ghost"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="admin-tabs modal-tabs">
+      <button class="admin-tab active" data-atab="stats">الإحصائيات</button>
+      <button class="admin-tab" data-atab="users">المستخدمون</button>
+      <button class="admin-tab" data-atab="codes">أكواد الاشتراك</button>
+      <button class="admin-tab" data-atab="providers">المزوّدات</button>
+      <button class="admin-tab" data-atab="ads">الإعلانات</button>
+      <button class="admin-tab" data-atab="logs">السجلات</button>
+      <button class="admin-tab" data-atab="errors">الأخطاء</button>
+      <button class="admin-tab" data-atab="settings">الإعدادات</button>
+      <button class="admin-tab" data-atab="usage">الاستهلاك</button>
+    </div>
+    <div id="admin-content" class="admin-content"></div>
+  </div>
+</div>
+
+<!-- ======= معاينة HTML ======= -->
+<div id="preview-modal" class="modal hidden">
+  <div class="preview-panel modal-panel">
+    <div class="modal-head">
+      <div class="modal-title"><span class="mt-ic"><svg class="ic"><use href="#i-code"/></svg></span> معاينة الصفحة</div>
+      <div class="lightbox-actions">
+        <button class="btn-small device-btn active" data-width="100%">حاسوب</button>
+        <button class="btn-small device-btn" data-width="768px">جهاز لوحي</button>
+        <button class="btn-small device-btn" data-width="390px">جوال</button>
+        <button class="btn-small ghost" id="preview-reload"><svg class="ic"><use href="#i-refresh"/></svg> تحديث</button>
+        <button id="preview-close" class="icon-btn ghost"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <div class="preview-stage"><iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals" referrerpolicy="no-referrer"></iframe></div>
+  </div>
+</div>
+
+<!-- ======= نافذة الإعلان ======= -->
+<div id="ad-modal" class="modal hidden">
+  <div id="ad-card" class="ad-card">
+    <button id="ad-close" class="ad-close">إغلاق</button>
+    <div id="ad-image-wrap" class="ad-image-wrap hidden"><img id="ad-image" alt=""></div>
+    <h2 id="ad-title"></h2>
+    <p id="ad-desc"></p>
+    <a id="ad-link" class="btn-primary hidden" target="_blank" rel="noopener"></a>
+  </div>
+</div>
+
+<!-- ======= لوحة الأوامر ======= -->
+<div id="palette-modal" class="modal hidden">
+  <div class="palette-panel">
+    <div class="palette-head"><svg class="ic"><use href="#i-search"/></svg><input id="palette-input" placeholder="اكتب أمراً أو ابحث..." autocomplete="off"></div>
+    <div id="palette-list" class="palette-list"></div>
+    <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> تنقل</span><span><kbd>Enter</kbd> تنفيذ</span><span><kbd>Esc</kbd> إغلاق</span></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
