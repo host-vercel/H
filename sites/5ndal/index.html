@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0c10">
+  <meta name="description" content="NOVA — Discover extraordinary destinations, curated travel experiences, and your next great adventure.">
+  <title>NOVA — Escape the Ordinary</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg: #0b0c10;
+      --surface: #14151a;
+      --surface-light: #1c1d23;
+      --text: #f5f2ec;
+      --muted: #a5a5ad;
+      --accent: #d9f27e;
+      --border: rgba(255,255,255,.11);
+      --serif: 'Playfair Display', Georgia, serif;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+    body.no-scroll { overflow: hidden; }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    img { display: block; width: 100%; object-fit: cover; }
+    ::selection { background: var(--accent); color: var(--bg); }
+
+    .container { width: min(1160px, calc(100% - 64px)); margin: 0 auto; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ''; width: 22px; height: 1px; background: var(--accent); }
+    .section-heading {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(35px, 4.4vw, 58px);
+      line-height: 1.12;
+      letter-spacing: -1.8px;
+    }
+    .section-description { color: var(--muted); max-width: 470px; font-size: 14px; line-height: 1.9; }
+
+    /* Navigation */
+    .navbar {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 100;
+      height: 78px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid transparent;
+      transition: background .3s, border-color .3s;
+    }
+    .navbar.scrolled {
+      background: rgba(11,12,16,.91);
+      border-color: var(--border);
+      backdrop-filter: blur(18px);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px; letter-spacing: 4px; }
+    .logo-mark {
+      width: 30px; height: 30px; border: 1px solid var(--accent);
+      display: grid; place-items: center; transform: rotate(45deg);
+    }
+    .logo-mark span { transform: rotate(-45deg); color: var(--accent); font-size: 17px; }
+    .nav-links { display: flex; align-items: center; gap: 32px; list-style: none; }
+    .nav-links a { font-size: 12px; color: #c4c3c9; transition: color .2s; }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 14px; }
+    .icon-button {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+      width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+      transition: .25s;
+    }
+    .icon-button:hover { border-color: var(--accent); color: var(--accent); }
+    .menu-toggle { display: none; }
+    .button {
+      border: 0; display: inline-flex; justify-content: center; align-items: center; gap: 12px;
+      padding: 14px 22px; font-size: 12px; font-weight: 700; transition: .25s;
+    }
+    .button-primary { background: var(--accent); color: #11130b; }
+    .button-primary:hover { background: #e9ffac; transform: translateY(-2px); }
+    .button-outline { border: 1px solid rgba(255,255,255,.28); color: var(--text); background: transparent; }
+    .button-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .button svg { width: 15px; height: 15px; }
+
+    /* Hero */
+    .hero {
+      min-height: 780px;
+      height: min(900px, 100svh);
+      position: relative;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .hero-bg {
+      position: absolute; inset: 0; z-index: -2;
+      background: url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=90') center 45% / cover;
+      transform: scale(1.04);
+      animation: heroReveal 1.5s ease forwards;
+    }
+    .hero::before {
+      content: ''; position: absolute; inset: 0; z-index: -1;
+      background: linear-gradient(90deg, rgba(8,10,13,.91) 0%, rgba(8,10,13,.66) 44%, rgba(8,10,13,.12) 100%),
+      linear-gradient(0deg, var(--bg) 0%, transparent 24%, rgba(0,0,0,.15) 100%);
+    }
+    .hero-content { padding-top: 66px; animation: fadeUp .9s .15s both; }
+    .hero-kicker { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 15px var(--accent); }
+    .hero-kicker span:last-child { font-size: 10px; letter-spacing: 2.3px; color: #d2d0cc; text-transform: uppercase; }
+    .hero h1 {
+      font-family: var(--serif); font-size: clamp(62px, 8.3vw, 112px);
+      line-height: .99; font-weight: 400; letter-spacing: -4px; max-width: 770px;
+    }
+    .hero h1 em { color: var(--accent); font-weight: 400; }
+    .hero-description { max-width: 425px; color: #d0cfd0; font-size: 14px; line-height: 1.9; margin-top: 27px; }
+    .hero-buttons { display: flex; align-items: center; gap: 13px; margin-top: 32px; }
+    .hero-stats {
+      display: flex; gap: 45px; margin-top: 65px; padding-top: 25px;
+      border-top: 1px solid rgba(255,255,255,.18); max-width: 480px;
+    }
+    .stat strong { display: block; font-size: 25px; font-weight: 500; letter-spacing: -1px; }
+    .stat span { display: block; font-size: 10px; color: #b9b7b6; margin-top: 3px; letter-spacing: .5px; }
+    .hero-side-note {
+      position: absolute; right: 32px; top: 48%; writing-mode: vertical-rl;
+      font-size: 9px; letter-spacing: 3px; color: #deddd9; text-transform: uppercase;
+    }
+    .scroll-indicator { position: absolute; bottom: 32px; right: max(32px, calc((100vw - 1160px)/2)); display: flex; align-items: center; gap: 14px; font-size: 9px; letter-spacing: 2px; color: #d1d0cd; }
+    .scroll-indicator span { width: 45px; height: 1px; background: var(--accent); }
+
+    /* Search panel */
+    .search-wrap { position: relative; z-index: 5; margin-top: -40px; }
+    .search-panel {
+      background: #15161a; border: 1px solid var(--border); padding: 23px 28px;
+      display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 20px; align-items: center;
+      box-shadow: 0 18px 60px rgba(0,0,0,.2);
+    }
+    .search-field { display: flex; gap: 13px; align-items: center; border-right: 1px solid var(--border); min-width: 0; }
+    .search-field svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--accent); }
+    .field-label { display: block; color: #898a91; font-size: 10px; margin-bottom: 3px; }
+    .search-field select, .search-field input {
+      display: block; width: 100%; max-width: 100%; background: transparent; color: var(--text);
+      border: 0; outline: 0; font-size: 12px; padding-right: 10px;
+    }
+    .search-field select option { background: #18191d; color: white; }
+    .search-panel .button { white-space: nowrap; padding: 15px 20px; }
+
+    /* Destinations */
+    .destinations { padding: 120px 0 95px; }
+    .section-top { display: flex; align-items: end; justify-content: space-between; gap: 30px; margin-bottom: 38px; }
+    .section-top .section-heading { margin-top: 15px; }
+    .text-link { color: var(--accent); font-size: 12px; display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .text-link svg { width: 16px; height: 16px; transition: transform .2s; }
+    .text-link:hover svg { transform: translateX(4px); }
+    .destination-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .destination-card { min-width: 0; cursor: pointer; }
+    .destination-image { height: 355px; position: relative; overflow: hidden; background: var(--surface-light); }
+    .destination-image img { height: 100%; transition: transform .7s cubic-bezier(.2,.8,.2,1); }
+    .destination-card:hover .destination-image img { transform: scale(1.07); }
+    .destination-image::after { content: ''; position: absolute; inset: 35% 0 0; background: linear-gradient(transparent,rgba(0,0,0,.72)); pointer-events: none; }
+    .destination-tag { position: absolute; z-index: 1; left: 17px; top: 17px; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; background: rgba(10,10,10,.6); padding: 7px 11px; backdrop-filter: blur(10px); }
+    .save-button {
+      position: absolute; z-index: 2; right: 15px; top: 15px; width: 36px; height: 36px;
+      display: grid; place-items: center; background: rgba(10,10,10,.48); color: white;
+      border: 1px solid rgba(255,255,255,.3); border-radius: 50%; transition: .2s;
+    }
+    .save-button:hover, .save-button.saved { background: var(--accent); color: #12140c; border-color: var(--accent); }
+    .destination-info { position: absolute; z-index: 2; left: 20px; right: 20px; bottom: 20px; display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+    .destination-country { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #e4e4df; }
+    .destination-name { font-family: var(--serif); font-size: 29px; line-height: 1.4; }
+    .destination-duration { font-size: 10px; color: #e2e2dd; }
+    .destination-meta { display: flex; justify-content: space-between; align-items: center; padding: 17px 0; border-bottom: 1px solid var(--border); }
+    .rating { display: flex; gap: 6px; align-items: center; font-size: 11px; }
+    .rating span { color: var(--accent); }
+    .price { font-size: 12px; }
+    .price small { font-size: 10px; color: var(--muted); }
+
+    /* Philosophy */
+    .philosophy { padding: 90px 0 110px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .philosophy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 90px; align-items: center; }
+    .philosophy-visual { position: relative; height: 490px; }
+    .philosophy-visual img { height: 100%; }
+    .visual-caption {
+      position: absolute; right: -25px; bottom: 28px; padding: 22px 25px; background: var(--accent); color: #16180f;
+      max-width: 220px;
+    }
+    .visual-caption strong { font-family: var(--serif); font-size: 25px; font-weight: 500; display: block; line-height: 1.2; }
+    .visual-caption span { font-size: 10px; display: block; margin-top: 8px; }
+    .philosophy-copy .section-heading { margin: 20px 0; }
+    .philosophy-copy .section-heading em { color: var(--accent); font-weight: 400; }
+    .philosophy-copy > p { color: var(--muted); font-size: 13px; line-height: 2; }
+    .benefit-list { margin: 28px 0 33px; display: grid; gap: 19px; }
+    .benefit { display: flex; align-items: center; gap: 15px; }
+    .benefit-icon { width: 39px; height: 39px; border: 1px solid var(--border); display: grid; place-items: center; color: var(--accent); flex-shrink: 0; }
+    .benefit-icon svg { width: 18px; height: 18px; }
+    .benefit strong { display: block; font-size: 12px; font-weight: 600; }
+    .benefit span { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+
+    /* Experiences */
+    .experiences { padding: 105px 0; }
+    .experience-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 15px; margin-top: 40px; }
+    .experience-card { border: 1px solid var(--border); padding: 27px 23px; min-height: 210px; transition: border-color .3s, background .3s; }
+    .experience-card:hover { border-color: rgba(217,242,126,.55); background: var(--surface); }
+    .experience-icon { color: var(--accent); margin-bottom: 26px; }
+    .experience-icon svg { width: 27px; height: 27px; }
+    .experience-card h3 { font-family: var(--serif); font-size: 21px; font-weight: 400; margin-bottom: 9px; }
+    .experience-card p { color: var(--muted); font-size: 11px; line-height: 1.8; }
+
+    /* Testimonial */
+    .testimonial { padding: 75px 0 105px; }
+    .testimonial-inner { position: relative; background: #17191a; padding: 65px 9%; text-align: center; overflow: hidden; }
+    .testimonial-inner::before { content: '“'; position: absolute; left: 22px; top: -65px; color: rgba(217,242,126,.09); font-family: var(--serif); font-size: 250px; line-height: 1; }
+    .quote-stars { color: var(--accent); letter-spacing: 6px; font-size: 13px; }
+    .quote-text { max-width: 730px; margin: 25px auto; font-family: var(--serif); font-size: clamp(22px, 3vw, 36px); line-height: 1.5; font-weight: 400; }
+    .quote-author { display: flex; align-items: center; justify-content: center; gap: 12px; }
+    .quote-author img { width: 40px; height: 40px; border-radius: 50%; }
+    .quote-author strong { display: block; font-size: 11px; text-align: left; }
+    .quote-author span { display: block; font-size: 10px; color: var(--muted); text-align: left; }
+
+    /* Newsletter */
+    .newsletter { padding: 0 0 100px; }
+    .newsletter-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; border-top: 1px solid var(--border); padding-top: 55px; }
+    .newsletter h2 { font-family: var(--serif); font-size: clamp(31px, 4vw, 44px); font-weight: 400; line-height: 1.25; margin-top: 15px; }
+    .newsletter p { color: var(--muted); font-size: 12px; margin-top: 12px; }
+    .newsletter-form { display: flex; border-bottom: 1px solid rgba(255,255,255,.35); padding-bottom: 9px; gap: 10px; }
+    .newsletter-form input { flex: 1; min-width: 0; background: transparent; color: white; border: 0; outline: 0; font-size: 12px; padding: 12px 0; }
+    .newsletter-form input::placeholder { color: #818189; }
+    .newsletter-form button { background: var(--accent); color: #10120a; border: 0; padding: 0 19px; font-size: 11px; font-weight: 700; }
+    .newsletter-form button:hover { background: #e9ffac; }
+    .form-message { font-size: 11px; margin-top: 12px; min-height: 18px; color: var(--accent); }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--border); padding: 42px 0 24px; }
+    .footer-top { display: flex; justify-content: space-between; gap: 35px; align-items: start; padding-bottom: 38px; }
+    .footer-brand { max-width: 260px; }
+    .footer-brand p { color: var(--muted); font-size: 11px; line-height: 1.9; margin-top: 18px; }
+    .footer-links { display: flex; gap: 65px; }
+    .footer-column strong { display: block; font-size: 10px; letter-spacing: 1px; margin-bottom: 16px; text-transform: uppercase; }
+    .footer-column a { display: block; color: var(--muted); font-size: 11px; margin-bottom: 10px; }
+    .footer-column a:hover { color: var(--accent); }
+    .footer-bottom { border-top: 1px solid var(--border); padding-top: 22px; display: flex; justify-content: space-between; gap: 20px; color: #7d7e85; font-size: 10px; }
+    .socials { display: flex; gap: 18px; }
+    .socials a:hover { color: var(--accent); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.78);
+      backdrop-filter: blur(9px); display: none; align-items: center; justify-content: center;
+      padding: 22px;
+    }
+    .modal-backdrop.open { display: flex; animation: fadeIn .2s ease; }
+    .modal {
+      width: min(560px, 100%); background: #17181d; border: 1px solid var(--border);
+      padding: 36px; position: relative; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-close { position: absolute; right: 18px; top: 18px; }
+    .modal h2 { font-family: var(--serif); font-size: 35px; font-weight: 400; margin: 15px 0 10px; }
+    .modal > p { color: var(--muted); font-size: 12px; line-height: 1.8; margin-bottom: 23px; }
+    .modal-form { display: grid; gap: 15px; }
+    .modal-form label { display: block; font-size: 11px; color: #c7c7ca; margin-bottom: 7px; }
+    .modal-form input, .modal-form select {
+      width: 100%; background: #101115; color: white; border: 1px solid var(--border);
+      outline: 0; padding: 13px; font-size: 12px; border-radius: 0;
+    }
+    .modal-form input:focus, .modal-form select:focus { border-color: var(--accent); }
+    .modal-form .button { width: 100%; margin-top: 6px; }
+    .modal-status { font-size: 12px; color: var(--accent); margin-top: 14px; }
+    .toast {
+      position: fixed; z-index: 300; bottom: 25px; left: 50%; transform: translate(-50%, 20px);
+      background: var(--accent); color: #10120a; padding: 13px 20px; font-size: 12px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: .3s; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Motion */
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s, transform .7s; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(25px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes heroReveal { from { transform: scale(1.09); } to { transform: scale(1.04); } }
+
+    /* Responsive */
+    @media (min-width: 1500px) { .hero { height: 900px; } }
+    @media (max-width: 950px) {
+      .container { width: calc(100% - 44px); }
+      .nav-links { gap: 18px; }
+      .nav-links a { font-size: 11px; }
+      .search-panel { grid-template-columns: repeat(2,1fr); }
+      .search-field:nth-child(2) { border-right: 0; }
+      .search-panel .button { width: 100%; }
+      .destination-image { height: 300px; }
+      .philosophy-grid { gap: 50px; }
+      .philosophy-visual { height: 410px; }
+      .experience-grid { grid-template-columns: repeat(2,1fr); }
+      .footer-links { gap: 35px; }
+    }
+    @media (max-width: 700px) {
+      .container { width: calc(100% - 36px); }
+      .navbar { height: 70px; }
+      .logo { font-size: 19px; }
+      .nav-actions { gap: 9px; }
+      .nav-actions > .button { padding: 11px 13px; font-size: 10px; }
+      .menu-toggle { display: grid; }
+      .nav-links {
+        display: none; position: absolute; top: 69px; left: 0; right: 0;
+        background: #111216; border-bottom: 1px solid var(--border);
+        padding: 22px; flex-direction: column; align-items: stretch; gap: 0;
+      }
+      .nav-links.open { display: flex; }
+      .nav-links a { display: block; padding: 14px 4px; font-size: 13px; border-bottom: 1px solid var(--border); }
+      .hero { min-height: 760px; height: 100svh; max-height: 950px; }
+      .hero-bg { background-position: 57% center; }
+      .hero::before { background: linear-gradient(90deg,rgba(8,10,13,.87),rgba(8,10,13,.48)),linear-gradient(0deg,var(--bg),transparent 35%); }
+      .hero h1 { font-size: clamp(59px, 12vw, 85px); letter-spacing: -2.8px; }
+      .hero-content { padding-top: 60px; }
+      .hero-description { font-size: 13px; max-width: 340px; }
+      .hero-stats { gap: 25px; margin-top: 49px; }
+      .stat strong { font-size: 22px; }
+      .hero-side-note { display: none; }
+      .scroll-indicator { right: 18px; bottom: 20px; }
+      .search-wrap { margin-top: -20px; }
+      .search-panel { padding: 20px; gap: 19px 12px; }
+      .search-field { gap: 9px; }
+      .search-field svg { width: 17px; height: 17px; }
+      .search-field select, .search-field input { font-size: 11px; }
+      .search-panel .button { grid-column: 1/-1; }
+      .destinations { padding: 85px 0 65px; }
+      .section-top { align-items: start; flex-direction: column; gap: 17px; margin-bottom: 28px; }
+      .section-heading { letter-spacing: -1px; }
+      .destination-grid { grid-template-columns: 1fr; gap: 26px; }
+      .destination-image { height: 420px; }
+      .destination-name { font-size: 32px; }
+      .philosophy { padding: 65px 0 80px; }
+      .philosophy-grid { grid-template-columns: 1fr; gap: 48px; }
+      .philosophy-visual { height: 420px; margin-right: 14px; }
+      .visual-caption { right: -14px; bottom: 20px; padding: 18px; }
+      .philosophy-copy .section-heading { font-size: 42px; }
+      .experiences { padding: 75px 0; }
+      .experience-grid { grid-template-columns: repeat(2,1fr); gap: 10px; }
+      .experience-card { padding: 22px 15px; min-height: 200px; }
+      .experience-card h3 { font-size: 19px; }
+      .testimonial { padding: 30px 0 80px; }
+      .testimonial-inner { padding: 48px 22px; }
+      .newsletter { padding-bottom: 70px; }
+      .newsletter-inner { grid-template-columns: 1fr; gap: 28px; padding-top: 42px; }
+      .footer-top { flex-direction: column; }
+      .footer-links { width: 100%; justify-content: space-between; gap: 18px; }
+      .footer-bottom { flex-direction: column; gap: 15px; }
+      .modal { padding: 28px 22px; }
+    }
+    @media (max-width: 390px) {
+      .nav-actions > .button { display: none; }
+      .hero h1 { font-size: 56px; }
+      .hero-stats { gap: 17px; }
+      .stat strong { font-size: 20px; }
+      .destination-image { height: 350px; }
+      .search-panel { padding: 15px; }
+      .footer-links { gap: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#home" class="logo" aria-label="NOVA home">
+        <span class="logo-mark"><span>✳</span></span>
+        NOVA
+      </a>
+
+      <nav aria-label="Main navigation">
+        <ul class="nav-links" id="navLinks">
+          <li><a href="#home">Home</a></li>
+          <li><a href="#destinations">Destinations</a></li>
+          <li><a href="#about">Our philosophy</a></li>
+          <li><a href="#experiences">Experiences</a></li>
+          <li><a href="#journal">Journal</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-button" id="savedButton" aria-label="View saved destinations" title="Saved destinations">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+        </button>
+        <button class="button button-primary" id="openBooking">Plan your trip <span>↗</span></button>
+        <button class="icon-button menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h16M4 16h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-bg" role="img" aria-label="Majestic mountains surrounded by clouds"></div>
+      <div class="container hero-content">
+        <div class="hero-kicker"><span class="live-dot"></span><span>Made for the curious</span></div>
+        <h1>Find your<br>own <em>wild.</em></h1>
+        <p class="hero-description">Some places change the way you see the world. We find them, so you can feel them. Discover extraordinary escapes for the beautifully curious.</p>
+        <div class="hero-buttons">
+          <a href="#destinations" class="button button-primary">Explore destinations <span>↗</span></a>
+          <a href="#about" class="button button-outline">Our philosophy <span>→</span></a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><strong>42<span style="color:var(--accent)">+</span></strong><span>Curated destinations</span></div>
+          <div class="stat"><strong>8.5k</strong><span>Happy explorers</span></div>
+          <div class="stat"><strong>4.98<span style="color:var(--accent)">/5</span></strong><span>Traveler rating</span></div>
+        </div>
+      </div>
+      <div class="hero-side-note">Your next chapter starts here</div>
+      <div class="scroll-indicator"><span></span> SCROLL TO DISCOVER</div>
+    </section>
+
+    <div class="container search-wrap">
+      <form class="search-panel" id="searchForm">
+        <div class="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <div style="min-width:0;flex:1">
+            <label class="field-label" for="destinationSelect">Destination</label>
+            <select id="destinationSelect">
+              <option value="all">Anywhere in the world</option>
+              <option value="italy">Amalfi Coast, Italy</option>
+              <option value="japan">Kyoto, Japan</option>
+              <option value="indonesia">Bali, Indonesia</option>
+              <option value="switzerland">Swiss Alps</option>
+              <option value="iceland">Iceland</option>
+              <option value="greece">Santorini, Greece</option>
+            </select>
+          </div>
+        </div>
+        <div class="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          <div style="min-width:0;flex:1">
+            <label class="field-label" for="travelDate">When are you going?</label>
+            <input type="date" id="travelDate" aria-label="Travel date">
+          </div>
+        </div>
+        <div class="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M22 11h-6"/></svg>
+          <div style="min-width:0;flex:1">
+            <label class="field-label" for="travelerCount">Travelers</label>
+            <select id="travelerCount">
+              <option value="1">1 traveler</option>
+              <option value="2" selected>2 travelers</option>
+              <option value="3">3 travelers</option>
+              <option value="4">4 travelers</option>
+              <option value="5">5 travelers</option>
+              <option value="6">6+ travelers</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="button button-primary">Find my escape <span>↗</span></button>
+      </form>
+    </div>
+
+    <section class="destinations" id="destinations">
+      <div class="container">
+        <div class="section-top reveal">
+          <div>
+            <span class="eyebrow">The world, well explored</span>
+            <h2 class="section-heading">Places that stay<br>with <em style="color:var(--accent)">you.</em></h2>
+          </div>
+          <a href="#experiences" class="text-link">Discover all experiences
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </a>
+        </div>
+
+        <div class="destination-grid" id="destinationGrid">
+          <article class="destination-card reveal" data-destination="italy" data-name="Amalfi Coast" data-price="1890">
+            <div class="destination-image">
+              <img src="https://images.unsplash.com/photo-1533587851505-d119e13fa0d7?auto=format&fit=crop&w=900&q=85" alt="Colorful seaside village along the Amalfi Coast" loading="lazy">
+              <span class="destination-tag">Editor's pick</span>
+              <button class="save-button" aria-label="Save Amalfi Coast" data-save="italy">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+              <div class="destination-info">
+                <div><div class="destination-country">Italy · Mediterranean</div><h3 class="destination-name">Amalfi Coast</h3></div>
+                <span class="destination-duration">7 days</span>
+              </div>
+            </div>
+            <div class="destination-meta"><div class="rating"><span>★</span> 4.98 <span style="color:var(--muted)">(124)</span></div><div class="price"><small>From </small>$1,890 <small>/ person</small></div></div>
+          </article>
+
+          <article class="destination-card reveal" data-destination="japan" data-name="Kyoto" data-price="2250">
+            <div class="destination-image">
+              <img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=85" alt="Traditional Japanese architecture and lanterns in Kyoto" loading="lazy">
+              <span class="destination-tag">Culture & soul</span>
+              <button class="save-button" aria-label="Save Kyoto" data-save="japan">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+              <div class="destination-info">
+                <div><div class="destination-country">Japan · East Asia</div><h3 class="destination-name">Kyoto</h3></div>
+                <span class="destination-duration">9 days</span>
+              </div>
+            </div>
+            <div class="destination-meta"><div class="rating"><span>★</span> 4.99 <span style="color:var(--muted)">(208)</span></div><div class="price"><small>From </small>$2,250 <small>/ person</small></div></div>
+          </article>
+
+          <article class="destination-card reveal" data-destination="indonesia" data-name="Bali" data-price="1490">
+            <div class="destination-image">
+              <img src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=900&q=85" alt="Lush green tropical landscapes in Bali, Indonesia" loading="lazy">
+              <span class="destination-tag">Slow living</span>
+              <button class="save-button" aria-label="Save Bali" data-save="indonesia">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+              <div class="destination-info">
+                <div><div class="destination-country">Indonesia · Southeast Asia</div><h3 class="destination-name">Bali</h3></div>
+                <span class="destination-duration">8 days</span>
+              </div>
+            </div>
+            <div class="destination-meta"><div class="rating"><span>★</span> 4.96 <span style="color:var(--muted)">(176)</span></div><div class="price"><small>From </small>$1,490 <small>/ person</small></div></div>
+          </article>
+
+          <article class="destination-card reveal" data-destination="switzerland" data-name="Swiss Alps" data-price="2790">
+            <div class="destination-image">
+              <img src="https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=900&q=85" alt="Snow-covered Swiss mountains under a colorful sky" loading="lazy">
+              <span class="destination-tag">Into the wild</span>
+              <button class="save-button" aria-label="Save Swiss Alps" data-save="switzerland">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+              <div class="destination-info">
+                <div><div class="destination-country">Switzerland · Europe</div><h3 class="destination-name">Swiss Alps</h3></div>
+                <span class="destination-duration">6 days</span>
+              </div>
+            </div>
+            <div class="destination-meta"><div class="rating"><span>★</span> 4.97 <span style="color:var(--muted)">(96)</span></div><div class="price"><small>From </small>$2,790 <small>/ person</small></div></div>
+          </article>
+
+          <article class="destination-card reveal" data-destination="iceland" data-name="Iceland" data-price="2390">
+            <div class="destination-image">
+              <img src="https://images.unsplash.com/photo-1476610182048-b716b8518aae?auto=format&fit=crop&w=900&q=85" alt="Dramatic waterfalls and green Icelandic wilderness" loading="lazy">
+              <span class="destination-tag">Off the map</span>
+              <button class="save-button" aria-label="Save Iceland" data-save="iceland">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+              <div class="destination-info">
+                <div><div class="destination-country">Iceland · North Atlantic</div><h3 class="destination-name">Iceland</h3></div>
+                <span class="destination-duration">7 days</span>
+              </div>
+            </div>
+            <div class="destination-meta"><div class="rating"><span>★</span> 4.95 <span style="color:var(--muted)">(113)</span></div><div class="price"><small>From </small>$2,390 <small>/ person</small></div></div>
+          </article>
+
+          <article class="destination-card reveal" data-destination="greece" data-name="Santorini" data-price="1790">
+            <div class="destination-image">
+              <img src="https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?auto=format&fit=crop&w=900&q=85" alt="Whitewashed houses overlooking the blue sea in Santorini" loading="lazy">
+              <span class="destination-tag">A little paradise</span>
+              <button class="save-button" aria-label="Save Santorini" data-save="greece">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+              <div class="destination-info">
+                <div><div class="destination-country">Greece · Aegean Sea</div><h3 class="destination-name">Santorini</h3></div>
+                <span class="destination-duration">6 days</span>
+              </div>
+            </div>
+            <div class="destination-meta"><div class="rating"><span>★</span> 4.98 <span style="color:var(--muted)">(154)</span></div><div class="price"><small>From </small>$1,790 <small>/ person</small></div></div>
+          </article>
+        </div>
+        <p id="noResults" style="display:none;color:var(--muted);padding:35px 0;font-size:14px">No destinations found. Try another destination.</p>
+      </div>
+    </section>
+
+    <section class="philosophy" id="about">
+      <div class="container philosophy-grid">
+        <div class="philosophy-visual reveal">
+          <img src="https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1100&q=85" alt="Wild deer standing peacefully in a sunlit forest" loading="lazy">
+          <div class="visual-caption"><strong>Travel deeper.<br>Feel more.</strong><span>Less itinerary. More instinct.</span></div>
+        </div>
+        <div class="philosophy-copy reveal">
+          <span class="eyebrow">A different kind of travel</span>
+          <h2 class="section-heading">Not just where.<br><em>How it feels.</em></h2>
+          <p>We believe the best journeys aren't measured in miles. They're measured in moments. The quiet sunrise you didn't plan for. The meal you still talk about. The strangers who become stories.</p>
+          <div class="benefit-list">
+            <div class="benefit">
+              <div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></div>
+              <div><strong>Thoughtfully curated</strong><span>Every destination has a reason to be on your list.</span></div>
+            </div>
+            <div class="benefit">
+              <div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></div>
+              <div><strong>Made for you</strong><span>Your pace, your passions, your kind of adventure.</span></div>
+            </div>
+            <div class="benefit">
+              <div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+              <div><strong>Travel with purpose</strong><span>Local connections and a lighter footprint.</span></div>
+            </div>
+          </div>
+          <a href="#experiences" class="button button-primary">Discover our approach <span>↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="experiences" id="experiences">
+      <div class="container">
+        <div class="section-top reveal">
+          <div><span class="eyebrow">Find your kind of wonder</span><h2 class="section-heading" style="margin-top:15px">Travel your <em style="color:var(--accent)">way.</em></h2></div>
+          <p class="section-description">No two travelers are alike. Find the experience that speaks to the part of you that's ready for something new.</p>
+        </div>
+        <div class="experience-grid">
+          <article class="experience-card reveal">
+            <div class="experience-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 20 7-16 4 9 3-5 4 12H3Z"/><path d="m7 12 3 3 4-2"/></svg></div>
+            <h3>Wild & untamed</h3><p>Remote landscapes, mountain trails, and the thrill of the unknown.</p>
+          </article>
+          <article class="experience-card reveal">
+            <div class="experience-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 21h18M5 21V9l7-6 7 6v12M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg></div>
+            <h3>Culture & soul</h3><p>Ancient traditions, hidden neighborhoods, and stories worth sharing.</p>
+          </article>
+          <article class="experience-card reveal">
+            <div class="experience-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 17c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v3m-4-2 1 2m6-2-1 2"/></svg></div>
+            <h3>Slow & soulful</h3><p>Ocean air, quiet mornings, wellness retreats, and room to breathe.</p>
+          </article>
+          <article class="experience-card reveal">
+            <div class="experience-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg></div>
+            <h3>Off the map</h3><p>Unexpected detours, secret places, and adventures beyond the usual.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="testimonial" id="journal">
+      <div class="container">
+        <div class="testimonial-inner reveal">
+          <div class="quote-stars">★★★★★</div>
+          <blockquote class="quote-text">“We came back with a thousand photographs, but the best thing we brought home was a different way of seeing the world.”</blockquote>
+          <div class="quote-author">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&h=100&q=80" alt="Traveler portrait" loading="lazy">
+            <div><strong>Olivia Bennett</strong><span>Kyoto, Japan · Spring traveler</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="newsletter">
+      <div class="container newsletter-inner reveal">
+        <div>
+          <span class="eyebrow">Letters from elsewhere</span>
+          <h2>A little wonder<br>in your inbox.</h2>
+          <p>Beautiful places, thoughtful travel notes, and inspiration for your next chapter.</p>
+        </div>
+        <div>
+          <form class="newsletter-form" id="newsletterForm">
+            <input type="email" id="newsletterEmail" placeholder="Your email address" aria-label="Your email address" required>
+            <button type="submit">COUNT ME IN ↗</button>
+          </form>
+          <p class="form-message" id="newsletterMessage" role="status"></p>
+          <p style="font-size:10px;margin-top:4px">No noise, no spam. Just the good stuff. Unsubscribe anytime.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a href="#home" class="logo"><span class="logo-mark"><span>✳</span></span>NOVA</a>
+          <p>For the curious, the wanderers, and the ones who believe there's always more to discover.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column"><strong>Explore</strong><a href="#destinations">Destinations</a><a href="#experiences">Experiences</a><a href="#about">Our philosophy</a></div>
+          <div class="footer-column"><strong>Discover</strong><a href="#journal">Travel journal</a><a href="#destinations">Travel guides</a><a href="#experiences">Inspiration</a></div>
+          <div class="footer-column"><strong>Connect</strong><a href="mailto:hello@nova.travel">Contact us</a><a href="#newsletterForm">Newsletter</a><a href="#home">Back to top ↑</a></div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year"></span> NOVA TRAVEL STUDIO. MADE FOR THE CURIOUS.</span>
+        <div class="socials"><a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram ↗</a><a href="https://www.pinterest.com/" target="_blank" rel="noopener noreferrer">Pinterest ↗</a><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube ↗</a></div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="bookingModal" role="dialog" aria-modal="true" aria-labelledby="bookingTitle">
+    <div class="modal">
+      <button class="icon-button modal-close" data-close-modal aria-label="Close booking form">✕</button>
+      <span class="eyebrow">Your next chapter</span>
+      <h2 id="bookingTitle">Let's make it happen.</h2>
+      <p>Tell us a little about your dream escape. We'll help you turn the idea into an unforgettable journey.</p>
+      <form class="modal-form" id="bookingForm">
+        <div><label for="bookingDestination">Where would you like to go?</label><select id="bookingDestination" required><option value="">Choose a destination</option><option>Amalfi Coast, Italy</option><option>Kyoto, Japan</option><option>Bali, Indonesia</option><option>Swiss Alps</option><option>Iceland</option><option>Santorini, Greece</option><option>Surprise me</option></select></div>
+        <div><label for="bookingDate">Preferred departure date</label><input type="date" id="bookingDate" required></div>
+        <div><label for="bookingTravelers">Number of travelers</label><select id="bookingTravelers" required><option>1 traveler</option><option selected>2 travelers</option><option>3 travelers</option><option>4 travelers</option><option>5+ travelers</option></select></div>
+        <div><label for="bookingEmail">Your email address</label><input type="email" id="bookingEmail" placeholder="you@example.com" required></div>
+        <button type="submit" class="button button-primary">Create my trip request ↗</button>
+      </form>
+      <p class="modal-status" id="bookingStatus" role="status"></p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="savedModal" role="dialog" aria-modal="true" aria-labelledby="savedTitle">
+    <div class="modal">
+      <button class="icon-button modal-close" data-close-modal aria-label="Close saved destinations">✕</button>
+      <span class="eyebrow">Your personal shortlist</span>
+      <h2 id="savedTitle">Places to dream about.</h2>
+      <p id="savedDescription">Keep track of the destinations calling your name.</p>
+      <div id="savedList" style="display:grid;gap:10px"></div>
+      <button class="button button-primary" id="savedPlanButton" style="margin-top:23px">Plan a saved trip ↗</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+      const navbar = $('#navbar');
+      const navLinks = $('#navLinks');
+      const menuToggle = $('#menuToggle');
+      const bookingModal = $('#bookingModal');
+      const savedModal = $('#savedModal');
+      const toast = $('#toast');
+
+      let toastTimer;
+      let lastFocusedElement = null;
+
+      const destinations = {
+        italy: { name: 'Amalfi Coast', price: 1890 },
+        japan: { name: 'Kyoto', price: 2250 },
+        indonesia: { name: 'Bali', price: 1490 },
+        switzerland: { name: 'Swiss Alps', price: 2790 },
+        iceland: { name: 'Iceland', price: 2390 },
+        greece: { name: 'Santorini', price: 1790 }
+      };
+
+      // A small persistent wishlist, stored locally in the browser.
+      let saved = [];
+      try {
+        const stored = JSON.parse(localStorage.getItem('nova-saved-destinations') || '[]');
+        if (Array.isArray(stored)) saved = stored.filter(id => Object.prototype.hasOwnProperty.call(destinations, id));
+      } catch (_) {}
+
+      const saveWishlist = () => {
+        try { localStorage.setItem('nova-saved-destinations', JSON.stringify(saved)); } catch (_) {}
+      };
+
+      const showToast = message => {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+      };
+
+      // Navigation appearance and mobile menu.
+      const updateNavbar = () => navbar.classList.toggle('scrolled', window.scrollY > 30);
+      window.addEventListener('scroll', updateNavbar, { passive: true });
+      updateNavbar();
+
+      menuToggle.addEventListener('click', () => {
+        const open = navLinks.classList.toggle('open');
+        menuToggle.setAttribute('aria-expanded', String(open));
+        menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      });
+
+      $$('#navLinks a').forEach(link => {
+        link.addEventListener('click', () => {
+          navLinks.classList.remove('open');
+          menuToggle.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      // Reveal elements when they enter the viewport.
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        $$('.reveal').forEach(element => observer.observe(element));
+      } else {
+        $$('.reveal').forEach(element => element.classList.add('visible'));
+      }
+
+      // Keep saved destination buttons synchronized with the wishlist.
+      const updateSaveButtons = () => {
+        $$('[data-save]').forEach(button => {
+          const isSaved = saved.includes(button.dataset.save);
+          button.classList.toggle('saved', isSaved);
+          button.setAttribute('aria-pressed', String(isSaved));
+          button.setAttribute('aria-label', `${isSaved ? 'Remove' : 'Save'} ${destinations[button.dataset.save].name}`);
+        });
+      };
+
+      const saveButtonSvg = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>';
+
+      const updateSavedModal = () => {
+        const list = $('#savedList');
+        list.replaceChildren();
+
+        if (!saved.length) {
+          $('#savedDescription').textContent = 'Your shortlist is empty for now. Save a destination that catches your eye and it will be waiting here.';
+          const empty = document.createElement('div');
+          empty.style.cssText = 'padding:20px;border:1px dashed var(--border);color:var(--muted);font-size:12px;text-align:center';
+          empty.textContent = 'Your next adventure is out there.';
+          list.append(empty);
+          $('#savedPlanButton').disabled = true;
+          $('#savedPlanButton').style.opacity = '.5';
+          return;
+        }
+
+        $('#savedDescription').textContent = `${saved.length} ${saved.length === 1 ? 'destination' : 'destinations'} saved for your next adventure.`;
+        $('#savedPlanButton').disabled = false;
+        $('#savedPlanButton').style.opacity = '1';
+
+        saved.forEach(id => {
+          const item = destinations[id];
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--border)';
+          const info = document.createElement('div');
+          const name = document.createElement('strong');
+          name.style.cssText = 'font-size:13px;display:block';
+          name.textContent = item.name;
+          const price = document.createElement('span');
+          price.style.cssText = 'font-size:11px;color:var(--muted)';
+          price.textContent = `From $${item.price.toLocaleString()} / person`;
+          info.append(name, price);
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'icon-button';
+          remove.style.cssText = 'width:32px;height:32px;flex-shrink:0';
+          remove.innerHTML = '✕';
+          remove.setAttribute('aria-label', `Remove ${item.name} from saved destinations`);
+          remove.addEventListener('click', () => {
+            saved = saved.filter(savedId => savedId !== id);
+            saveWishlist();
+            updateSaveButtons();
+            updateSavedModal();
+            showToast(`${item.name} removed from your wishlist`);
+          });
+          row.append(info, remove);
+          list.append(row);
+        });
+      };
+
+      $$('[data-save]').forEach(button => {
+        button.addEventListener('click', event => {
+          event.stopPropagation();
+          const id = button.dataset.save;
+          const wasSaved = saved.includes(id);
+
+          if (wasSaved) {
+            saved = saved.filter(item => item !== id);
+            showToast(`${destinations[id].name} removed from your wishlist`);
+          } else {
+            saved.push(id);
+            showToast(`${destinations[id].name} added to your wishlist`);
+          }
+
+          saveWishlist();
+          updateSaveButtons();
+        });
+      });
+
+      updateSaveButtons();
+
+      // Modal controls, keyboard support, and focus management.
+      const openModal = modal => {
+        lastFocusedElement = document.activeElement;
+        $$('.modal-backdrop.open').forEach(other => other.classList.remove('open'));
+        modal.classList.add('open');
+        document.body.classList.add('no-scroll');
+        const focusable = $('button, input, select, a[href]', modal);
+        if (focusable) focusable.focus();
+      };
+
+      const closeModal = modal => {
+        modal.classList.remove('open');
+        if (!$('.modal-backdrop.open')) document.body.classList.remove('no-scroll');
+        if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') lastFocusedElement.focus();
+      };
+
+      $('#openBooking').addEventListener('click', () => openModal(bookingModal));
+      $('#savedButton').addEventListener('click', () => {
+        updateSavedModal();
+        openModal(savedModal);
+      });
+
+      $$('[data-close-modal]').forEach(button => {
+        button.addEventListener('click', () => closeModal(button.closest('.modal-backdrop')));
+      });
+
+      $$('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', event => {
+          if (event.target === backdrop) closeModal(backdrop);
+        });
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          const open = $('.modal-backdrop.open');
+          if (open) closeModal(open);
+          navLinks.classList.remove('open');
+          menuToggle.setAttribute('aria-expanded', 'false');
+        }
+
+        if (event.key === 'Tab') {
+          const modal = $('.modal-backdrop.open');
+          if (!modal) return;
+          const elements = $$('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]', modal)
+            .filter(el => el.offsetParent !== null);
+          if (!elements.length) return;
+          const first = elements[0];
+          const last = elements[elements.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      // Destination search filters cards and scrolls directly to the results.
+      $('#searchForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const selected = $('#destinationSelect').value;
+        const date = $('#travelDate').value;
+        const travelers = $('#travelerCount').value;
+
+        if (date && date < new Date().toLocaleDateString('en-CA')) {
+          showToast('Please choose a future travel date.');
+          return;
+        }
+
+        const cards = $$('.destination-card');
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+          const matches = selected === 'all' || card.dataset.destination === selected;
+          card.style.display = matches ? '' : 'none';
+          if (matches) visibleCount++;
+        });
+
+        $('#noResults').style.display = visibleCount ? 'none' : 'block';
+        $('#destinations').scrollIntoView({ behavior: 'smooth' });
+
+        if (selected !== 'all') {
+          const destination = destinations[selected];
+          if (destination) {
+            $('#bookingDestination').value = destination.name === 'Amalfi Coast' ? 'Amalfi Coast, Italy'
+              : destination.name === 'Kyoto' ? 'Kyoto, Japan'
+              : destination.name === 'Bali' ? 'Bali, Indonesia'
+              : destination.name === 'Santorini' ? 'Santorini, Greece'
+              : destination.name;
+          }
+        }
+
+        if (!visibleCount) showToast('No destinations found. Try another search.');
+        else if (selected === 'all') showToast(`Showing all destinations for ${travelers} traveler${travelers === '1' ? '' : 's'}.`);
+        else showToast(`Found ${destinations[selected].name}${date ? ` for ${new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}.`);
+      });
+
+      // Initialize dates to prevent accidental selection of past dates.
+      const today = new Date();
+      const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      $('#travelDate').min = localToday;
+      $('#bookingDate').min = localToday;
+
+      // Booking requests are demonstrated entirely in the browser.
+      $('#bookingForm').addEventListener('submit', event => {
+        event.preventDefault();
+
+        const destination = $('#bookingDestination').value;
+        const date = $('#bookingDate').value;
+        const email = $('#bookingEmail').value.trim();
+
+        if (!destination || !date || !email) return;
+
+        if (date < localToday) {
+          $('#bookingStatus').textContent = 'Please choose a future departure date.';
+          return;
+        }
+
+        const request = {
+          destination,
+          date,
+          travelers: $('#bookingTravelers').value,
+          email,
+          createdAt: new Date().toISOString()
+        };
+
+        // Demo behavior: save the request locally. A backend is required to deliver it.
+        try {
+          const previous = JSON.parse(localStorage.getItem('nova-trip-requests') || '[]');
+          const requests = Array.isArray(previous) ? previous : [];
+          requests.push(request);
+          localStorage.setItem('nova-trip-requests', JSON.stringify(requests));
+        } catch (_) {}
+
+        $('#bookingStatus').textContent = 'Your trip request is saved in this browser. Connect a booking service to send it to our team.';
+        showToast('Trip request saved locally');
+      });
+
+      $('#savedPlanButton').addEventListener('click', () => {
+        if (!saved.length) return;
+        const preferred = saved[0];
+        const name = destinations[preferred].name;
+        const select = $('#bookingDestination');
+
+        const mapping = {
+          italy: 'Amalfi Coast, Italy',
+          japan: 'Kyoto, Japan',
+          indonesia: 'Bali, Indonesia',
+          switzerland: 'Swiss Alps',
+          iceland: 'Iceland',
+          greece: 'Santorini, Greece'
+        };
+
+        select.value = mapping[preferred] || '';
+        closeModal(savedModal);
+        $('#bookingStatus').textContent = '';
+        openModal(bookingModal);
+        showToast(`${name} selected for your trip`);
+      });
+
+      // Newsletter validation and local demo subscription.
+      $('#newsletterForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const emailInput = $('#newsletterEmail');
+        const message = $('#newsletterMessage');
+        const email = emailInput.value.trim();
+
+        if (!emailInput.checkValidity()) {
+          emailInput.reportValidity();
+          return;
+        }
+
+        try {
+          const previous = JSON.parse(localStorage.getItem('nova-newsletter-subscribers') || '[]');
+          const subscribers = Array.isArray(previous) ? previous : [];
+          if (subscribers.includes(email.toLowerCase())) {
+            message.textContent = 'You are already on the list. More wonder is on its way.';
+            return;
+          }
+          subscribers.push(email.toLowerCase());
+          localStorage.setItem('nova-newsletter-subscribers', JSON.stringify(subscribers));
+        } catch (_) {}
+
+        message.textContent = 'You’re on the list! Your next dose of wonder awaits.';
+        emailInput.value = '';
+        showToast('Welcome to the NOVA community');
+      });
+
+      // Footer year.
+      $('#year').textContent = new Date().getFullYear();
+    })();
+  </script>
+</body>
+</html>
