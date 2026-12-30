@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EdgeChat API</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #0b0d12; color: #e8ebf2; }
+    main { max-width: 850px; margin: 48px auto; padding: 24px; }
+    h1 { margin-bottom: 8px; }
+    p, li { color: #b7bfce; line-height: 1.65; }
+    code, pre { background: #151a24; border: 1px solid #252d3b; border-radius: 8px; }
+    code { padding: 3px 6px; }
+    pre { padding: 16px; overflow-x: auto; line-height: 1.5; }
+    a { color: #9ab8ff; }
+    .route { padding: 12px 14px; margin: 10px 0; background: #121722; border: 1px solid #252d3b; border-radius: 10px; }
+    .method { display: inline-block; min-width: 52px; color: #83d6a5; font-weight: 700; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>EdgeChat API</h1>
+  <p>A lightweight Vercel API proxy for the configured EdgeChat upstream service.</p>
+  <div class="route"><span class="method">GET</span><code>/api/models</code> <span>Get available models</span></div>
+  <div class="route"><span class="method">GET</span><code>/api/sessions</code> <span>Get sessions</span></div>
+  <div class="route"><span class="method">POST</span><code>/api/chat</code> <span>Send a chat message</span></div>
+  <div class="route"><span class="method">GET</span><code>/api/health</code> <span>Check this API</span></div>
+  <h2>Chat request</h2>
+  <pre>{
+  "model": "MODEL_NAME",
+  "messages": [
+    { "role": "user", "content": "Hello" }
+  ],
+  "session_id": "optional-session-id",
+  "stream": false
+}</pre>
+  <p>For streaming responses, set <code>"stream": true</code>. The upstream response is passed through, including Server-Sent Events when supported.</p>
+  <p>Optional protection: set <code>API_ACCESS_KEY</code> in Vercel and send it as <code>x-api-key</code> or <code>Authorization: Bearer YOUR_KEY</code>.</p>
+</main>
+</body>
+</html>

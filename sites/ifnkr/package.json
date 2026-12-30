@@ -1,0 +1,12 @@
+{
+  "name": "edgechat-vercel-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vercel API proxy for the EdgeChat upstream service",
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "dev": "vercel dev"
+  }
+}
