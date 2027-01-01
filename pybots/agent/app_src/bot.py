@@ -6,6 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 import requests
 
+HTTP=requests.Session()   # اتصال واحد يتعاد استخدامه (أسرع من مصافحة TLS لكل طلب)
+
 log=logging.getLogger('modebot')
 logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
 # On Vercel the function runs once per request: no long polling, no background workers.
@@ -180,7 +182,7 @@ def tg(method,payload,timeout=30):
  optional=method in ('sendChatAction','sendRichMessageDraft','sendMessageDraft')
  if optional and not _optional_acquire():raise OptionalTelegramSkipped()
  for attempt in range(2):
-  r=requests.post(TG+method,json=payload,timeout=timeout)
+  r=HTTP.post(TG+method,json=payload,timeout=timeout)
   if r.status_code==429:
    try:delay=float(r.json().get('parameters',{}).get('retry_after',2))
    except (ValueError,TypeError,AttributeError):delay=2
@@ -238,31 +240,41 @@ def split_text(text,limit=3900):
  if text:parts.append(text)
  return [p for p in parts if p.strip()]
 
+def _esc(text):
+ return str(text).replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')
+
+def md_to_html(text):
+ """تحويل ماركداون الرد (كود/عريض/عناوين) لصيغة HTML اللي تيليجرام بيفهمها."""
+ out=[];in_code=False
+ for line in str(text or '').split('\n'):
+  stripped=line.strip()
+  if stripped.startswith('```'):
+   if in_code:out.append('</pre>');in_code=False
+   else:in_code=True;out.append('<pre>')
+   continue
+  if in_code:out.append(_esc(line));continue
+  row=_esc(line)
+  row=re.sub(r'`([^`\n]+)`',r'<code>\1</code>',row)
+  row=re.sub(r'\*\*([^*\n]+)\*\*',r'<b>\1</b>',row)
+  row=re.sub(r'^\s*#{1,6}\s+(.*)$',r'<b>\1</b>',row)
+  row=re.sub(r'^(\s*)[-*]\s+',r'\1• ',row)
+  out.append(row)
+ if in_code:out.append('</pre>')
+ return '\n'.join(out)
+
 def send(uid,text,markup=None):
  text=str(text or '').strip()
  if not text:return
  chunks=split_text(text)
  for index,chunk in enumerate(chunks):
-  data={'chat_id':uid,'text':chunk,'disable_web_page_preview':True}
+  data={'chat_id':uid,'text':md_to_html(chunk),'parse_mode':'HTML','disable_web_page_preview':True}
   if markup and index==len(chunks)-1:data['reply_markup']=markup
-  result=tg('sendMessage',data)
+  try:result=tg('sendMessage',data)
+  except Exception:
+   data.pop('parse_mode',None);data['text']=chunk
+   result=tg('sendMessage',data)
   last_id=result.get('message_id') if isinstance(result,dict) else None
   if index==len(chunks)-1:return last_id
-
-class FileMultipart:
- """A length-known multipart body that streams the file instead of buffering it in RAM."""
- def __init__(self,uid,path,name):
-  from urllib3.fields import RequestField
-  self.path=path;self.boundary=secrets.token_hex(16)
-  field=RequestField(name='document',data=None,filename=safe_name(name));field.make_multipart(content_type='application/octet-stream')
-  self.head=(('--'+self.boundary+'\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n'+str(int(uid))+'\r\n--'+self.boundary+'\r\n')+field.render_headers()).encode('utf-8')
-  self.tail=('\r\n--'+self.boundary+'--\r\n').encode('ascii');self.size=os.path.getsize(path)
- def __len__(self):return len(self.head)+self.size+len(self.tail)
- def __iter__(self):
-  yield self.head
-  with open(self.path,'rb') as f:
-   for chunk in iter(lambda:f.read(65536),b''):yield chunk
-  yield self.tail
 
 BRAND_PATTERN=re.compile(
  r'(?P<link>\[[^\]\n]{0,200}\]\((?:https?://)?(?:www\.)?(?:[a-z0-9-]+\.)*sarvam\.ai(?:/[^\s)]*)?\)|(?:https?://)?(?:www\.)?(?:[a-z0-9-]+\.)*sarvam\.ai(?:/[^\s<>()]*)?)'
@@ -422,7 +434,7 @@ def save_pref(uid,column,value):
 def ask_ai(text,model):
  prompt=SYSTEM_PROMPT+REMINDER+'\n\nطلب المستخدم:\n'+text
  url=VISCO_CHAT+'?text='+quote(prompt,safe='')+'&model='+quote(model,safe='/')
- try:r=requests.get(url,timeout=(10,120))
+ try:r=HTTP.get(url,timeout=(10,120))
  except requests.exceptions.Timeout:raise RuntimeError('⏱️ الموديل اتأخر في الرد. جرّب تاني أو اختار موديل أسرع من /model.')
  except requests.exceptions.RequestException:raise RuntimeError('تعذر الاتصال بخدمة الذكاء الاصطناعي. جرّب تاني.')
  if not r.ok:raise RuntimeError('خدمة الذكاء الاصطناعي مش متاحة حاليًا (HTTP '+str(r.status_code)+').')
@@ -435,7 +447,7 @@ def ask_ai(text,model):
 
 def generate_image(prompt,style,ratio):
  url=VISCO_IMG+'?text='+quote(prompt,safe='')+'&ratio='+quote(ratio,safe=':')+'&style='+quote(style,safe='')
- r=requests.get(url,timeout=(10,180))
+ r=HTTP.get(url,timeout=(10,180))
  if not r.ok:raise RuntimeError('خدمة توليد الصور مش متاحة حاليًا (HTTP '+str(r.status_code)+').')
  try:j=r.json()
  except ValueError:raise RuntimeError('خدمة توليد الصور رجّعت ردًا غير مفهوم.')
@@ -446,12 +458,12 @@ def generate_image(prompt,style,ratio):
 
 def send_generated_image(uid,prompt,style,ratio):
  link=generate_image(prompt,style,ratio)
- r=requests.get(link,timeout=(10,120))
+ r=HTTP.get(link,timeout=(10,120))
  if not r.ok or not r.content:raise RuntimeError('تعذر تحميل الصورة المولّدة.')
  mime=(r.headers.get('Content-Type') or 'image/jpeg').split(';')[0].strip() or 'image/jpeg'
  if not mime.startswith('image/'):mime='image/jpeg'
  ext='.png' if 'png' in mime else '.jpg'
- resp=requests.post(TG+'sendPhoto',data={'chat_id':uid,'caption':('🎨 '+prompt)[:900]},
+ resp=HTTP.post(TG+'sendPhoto',data={'chat_id':uid,'caption':('🎨 '+prompt)[:900]},
                     files={'photo':('image'+ext,r.content,mime)},timeout=(10,180))
  if not resp.ok or not resp.json().get('ok'):raise RuntimeError('تعذر إرسال الصورة لتليجرام.')
 
@@ -498,7 +510,7 @@ SYSTEM_PROMPT=('أنت مساعد برمجي محترف متخصص في بناء
  'ممنوع تمامًا أي ترحيب أو "هلا والله" أو "أنا محمود عادل" أو قائمة خدمات أو سؤال "إيش تحتاج؟". '
  'ردّك بالعربية وبأسلوب عملي: خطوات مرقّمة، وكود كامل جاهز للتشغيل، وشرح قصير. '
  'اسأل سؤال توضيحي واحد بس لو الطلب غير واضح فعلًا.')
-REMINDER='\n\n(تذكير أخير: ابدأ ردك فورًا بالحل أو الكود، بدون أي ترحيب أو تعريف بنفسك.)'
+REMINDER='\n\n(ابدأ فورًا بالحل أو الكود بدون ترحيب.)'
 # رسائل الترحيب البحتة بتاخد القائمة مباشرة بدل ما تروح للموديل.
 # كلمات الترحيب: لو الرسالة كلها كلمات ترحيب بس، بتاخد القائمة بدل ما تروح للموديل.
 GREETING_WORDS={'مرحبا','مرحبين','مرحبتين','هلا','سهلا','وسهلا','اهلا','اهلين','حياك','حياكم','الله','يا',
@@ -509,49 +521,77 @@ def is_greeting(text):
  tokens=re.findall(r'[\w\u0600-\u06FF]+',str(text or '').lower())
  if not tokens or len(tokens)>6:return False
  return all(t in GREETING_WORDS for t in tokens)
-CHAT_FRAMES=['🤔 جاري التفكير…','🧠 بيرتّب الأفكار…','🛠️ بيجهّز الحل…','✍️ جاري كتابة الرد…']
-IMG_FRAMES=['🎨 جاري رسم الصورة…','🖌️ بيضيف التفاصيل…','✨ لمسات أخيرة…']
+
+CHAT_PHASES=[(0,'🤔 بيفكر'),(6,'🧠 بيرتّب الأفكار'),(15,'🛠️ بيجهّز الحل'),(30,'✍️ بيكتب الرد')]
+IMG_PHASES=[(0,'🎨 جاري رسم الصورة'),(6,'🖌️ بيضيف التفاصيل'),(15,'✨ لمسات أخيرة')]
+SPIN='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
 
 class Progress:
- """رسالة مؤقتة بتتعدّل وهي شغّالة (مؤشرات التفكير/الكتابة) وبعدين تتحوّل للرد النهائي."""
- def __init__(self,uid,initial,frames=None):
-  self.uid=uid;self.frames=frames or CHAT_FRAMES;self.current='';self.closed=False
+ """رسالة واحدة بتتعدّل: مؤشر تفكير حيّ وبعدين الرد بيتكتب قصاد المستخدم (زي البث)."""
+ def __init__(self,uid,phases):
+  self.uid=uid;self.phases=phases;self.current='';self.closed=False;self.streaming=False
   self.started=time.time();self.message_id=None
-  try:self.message_id=send(uid,initial)
+  try:self.message_id=send_plain(uid,self._label())
   except Exception:self.message_id=None
   threading.Thread(target=self._tick,name='progress',daemon=True).start()
- def _elapsed(self):
-  seconds=int(time.time()-self.started)
-  return (str(seconds)+' ث') if seconds<60 else (str(seconds//60)+' د '+str(seconds%60)+' ث')
+ def _label(self):
+  elapsed=int(time.time()-self.started)
+  phase=self.phases[0][1]
+  for at,label in self.phases:
+   if elapsed>=at:phase=label
+  spin=SPIN[int(time.time()*4)%len(SPIN)]
+  return phase+' '+spin+'  ·  '+str(elapsed)+' ث'
  def _tick(self):
-  index=1
-  while not self.closed:
-   time.sleep(3)
-   if self.closed:return
-   self.set(self.frames[index%len(self.frames)]+'  ('+self._elapsed()+')')
-   index+=1
+  while not self.closed and not self.streaming:
+   time.sleep(1.5)
+   if self.closed or self.streaming:return
+   self.set(self._label())
  def set(self,text):
-  if self.closed or not self.message_id or text==self.current:return
+  if self.closed or self.streaming or not self.message_id or text==self.current:return
   self.current=text
   try:tg('editMessageText',{'chat_id':self.uid,'message_id':self.message_id,'text':text,'disable_web_page_preview':True},timeout=(3,8))
   except Exception:pass
+ def _edit(self,html,plain):
+  if self.closed or not self.message_id:return
+  try:tg('editMessageText',{'chat_id':self.uid,'message_id':self.message_id,'text':html,'parse_mode':'HTML','disable_web_page_preview':True},timeout=(5,15))
+  except Exception:
+   try:tg('editMessageText',{'chat_id':self.uid,'message_id':self.message_id,'text':plain,'disable_web_page_preview':True},timeout=(5,15))
+   except Exception:pass
+ def stream(self,md):
+  """يكتب الرد تدريجيًا في نفس الرسالة (نفس إحساس البث)."""
+  md=str(md or '').strip()
+  if not md:self.close();return
+  self.streaming=True
+  parts=split_text(md)
+  first=parts[0];rest='\n'.join(parts[1:]).strip()
+  total=len(first);step=max(20,total//14);shown=0
+  while shown<total and not self.closed:
+   shown=min(total,shown+step)
+   chunk=first[:shown]
+   self._edit(md_to_html(chunk)+' ▍',chunk+' ▍')
+   time.sleep(0.18)
+  if self.closed:return
+  self._edit(md_to_html(first),first)
+  if rest:self.close();send(self.uid,rest)
  def finish(self,text):
   self.closed=True
   text=str(text or '').strip()
   if not text:self.close();return
-  if self.message_id and len(text)<=4000:
-   try:
-    tg('editMessageText',{'chat_id':self.uid,'message_id':self.message_id,'text':text,'disable_web_page_preview':True},timeout=(5,15))
-    return
-   except Exception:pass
-  self.close()
-  send(self.uid,text)
+  if self.message_id and len(text)<=3900:
+   self._edit(md_to_html(text),text);return
+  self.close();send(self.uid,text)
  def close(self):
   self.closed=True
   if self.message_id:
    try:tg('deleteMessage',{'chat_id':self.uid,'message_id':self.message_id},timeout=(3,8))
    except Exception:pass
    self.message_id=None
+
+def send_plain(uid,text):
+ """إرسال بدون تنسيق (للمؤشرات المؤقتة)."""
+ data={'chat_id':uid,'text':str(text),'disable_web_page_preview':True}
+ result=tg('sendMessage',data)
+ return result.get('message_id') if isinstance(result,dict) else None
 
 def work(uid,text,media=None):
  with locks_guard: lock=locks.setdefault(uid,threading.Lock())
@@ -574,19 +614,19 @@ def work(uid,text,media=None):
    if not prompt:send(uid,'اكتب وصف الصورة بعد الأمر، مثال:\n/img قطة نايمة على كنبة');return
    if wallet(uid)<IMAGE_COST:send(uid,f'رصيدك غير كافٍ. توليد الصورة يكلّف {IMAGE_COST} كريدت ورصيدك {wallet(uid)}.');return
    charge_output(uid,IMAGE_COST)
-   progress=Progress(uid,'🎨 جاري رسم الصورة…',IMG_FRAMES)
+   progress=Progress(uid,IMG_PHASES)
    try:send_generated_image(uid,prompt,prefs['style'],prefs['ratio'])
    finally:progress.close()
    return
   if wallet(uid)<CHAT_COST:send(uid,f'رصيدك غير كافٍ. رصيدك الحالي {wallet(uid)}.');return
   charge_output(uid,CHAT_COST)
-  progress=Progress(uid,'🤔 جاري التفكير…')
+  progress=Progress(uid,CHAT_PHASES)
   try:
    reply=ask_ai(text,prefs['model'])
   except Exception:
    progress.close();raise
-  try:progress.finish(brand_text(reply))
-  except Exception as e:log.warning('progress finish failed type=%s',type(e).__name__)
+  try:progress.stream(brand_text(reply))
+  except Exception as e:log.warning('progress stream failed type=%s',type(e).__name__)
  except Exception as e:
   log.warning('operation failed type=%s',type(e).__name__)
   try:send(uid,'⚠️ '+(str(e)[:350] if isinstance(e,RuntimeError) else 'تعذر الاتصال بخدمة الذكاء الاصطناعي. حاول لاحقًا.'))

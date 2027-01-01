@@ -25,6 +25,9 @@ import requests
 
 log = logging.getLogger("mode-vercel")
 
+# بصمة النسخة: تظهر في /health عشان نتأكد إن النشر الجديد هو اللي شغّال.
+BUILD = "2027-01-01-v15"
+
 app = Flask(__name__)
 
 _bot_module = None
@@ -90,6 +93,7 @@ async def _run_update(update):
 @app.get("/")
 def index():
     return jsonify({
+        "build": BUILD,
         "service": "Mode Agent Bot (Vercel)",
         "telegram": "POST /api/telegram/webhook",
         "health": "/health",
@@ -105,6 +109,7 @@ def health():
     missing = [name for name in required if not os.environ.get(name)]
     return jsonify({
         "ok": True,
+        "build": BUILD,
         "service": "Mode Agent Bot (Vercel)",
         "bot_loaded": _bot_module is not None,
         "missing_env": missing,
