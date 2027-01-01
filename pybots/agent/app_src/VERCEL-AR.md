@@ -1,0 +1,116 @@
+# تشغيل المشروع على Vercel
+
+المشروع كان شغّال على Railway كـ 5 عمليات منفصلة (3 خدمات Flask على بورتات 8801/8802/8803
++ سيرفر Telegram Bot API محلي + بوت long polling) وتحت مشرف عمليات `supervisor.py`.
+Vercel بيشغّل **دالة واحدة** (Framework Preset: Flask)، فالتلات خدمات اتدمجوا في تطبيق
+واحد والبوت اتحوّل من long polling إلى Webhook.
+
+المنطق نفسه ما اتغيّرش: نفس المسارات، نفس الردود، نفس قاعدة البيانات ونفس الملفات.
+
+---
+
+## 1) الملفات المضافة
+
+| الملف | الوظيفة |
+| --- | --- |
+| `api/index.py` | نقطة الدخول الوحيدة على Vercel. موجّه (Router) بيوزّع الطلب على `mode_api_server.py` أو `sarvam_api.py` أو بوت تيليجرام، من غير ما يغيّر مسار الطلب. فيه كمان `/api/telegram/webhook` و`/api/telegram/setup` و`/api/telegram/status`. |
+| `vercel.json` | تعريف الدالة `api/index.py` (maxDuration 300 ثانية، ذاكرة 1024 ميجا) وضم الملفات المطلوبة وقت التشغيل (`includeFiles`). |
+
+## 2) الملفات اللي اتعدّلت (بس اللي Vercel محتاجه)
+
+- **`bot.py`**
+  - `SERVERLESS` بيتفعّل تلقائيًا لما `VERCEL=1`: المعالجة بقت متزامنة جوه نفس الطلب
+    (`gate_update` / `callback` / `work` بدل الـ thread pools)، والألبوم بيستنى 2.5 ثانية
+    جوه الطلب بدل `threading.Timer`.
+  - `process_webhook_update()` جديدة: بتستقبل تحديث تيليجرام، بتمنع تكرار نفس `update_id`
+    (جدول `webhook_updates`)، وبعدين بتنفّذ التحديث.
+  - `webhook_setup()` جديدة: بتسجّل رابط الـ Webhook عند تيليجرام.
+  - مسارات التخزين بقت من متغيرات البيئة: `STATE_DIR` (الافتراضي على Vercel `/tmp/mode-telegram`)،
+    `STORAGE_FILE`، `SARVAM_TOKEN_FILE`. مفتاح التشفير: `MODE_BOT_ENCRYPTION_KEY`، ولو مش
+    موجود بيتولّد ملف `encryption.key` جديد أول تشغيل بدل ما الكود يقع.
+  - عناوين الخدمات بقت من متغيرات البيئة: `MODE_API_URL` / `MODE_STREAM_URL` /
+    `MODE_ACCOUNTS_URL`، والافتراضي على Vercel هو رابط النشر نفسه (لأن التلات خدمات بقت
+    تطبيق واحد).
+  - `ffmpeg` بقى بيتحدد تلقائيًا (`FFMPEG_BIN` ← `ffmpeg` على PATH ← حزمة `imageio-ffmpeg`)
+    لأن Vercel مفيهوش `/usr/bin/ffmpeg`.
+  - `read_credential` بقت بترجّع سلسلة فاضية بدل ما ترمي `KeyError` لو المتغير مش موجود.
+- **`sarvam_api.py`**: مسار `accounts_store.json` بيستخدم `/tmp/mode-accounts` على Vercel،
+  والكتابة بتعمل إنشاء للمجلد تلقائيًا، و`/api/internal/bot-signup` بقى يقبل الطلب من البوت
+  على Vercel بشرط تطابق `MODE_BOT_INTERNAL_SECRET` (لأن الاتصال بقى عبر HTTPS مش loopback).
+- **`sarvam_signup.py`**: `TOKEN_FILE` بيستخدم `/tmp/sarvam_tokens.json` على Vercel.
+- **`requirements.txt`**: اتضاف سطر واحد `imageio-ffmpeg==0.8.2` (مصدر `ffmpeg` للصوت).
+
+الملفات `start.sh` و`supervisor.py` و`health_watch.py` اتسابت زي ما هي (بتاعة Railway،
+ومش بتأثر على النشر على Vercel).
+
+---
+
+## 3) متغيرات البيئة في Vercel
+
+روح لـ Project → Settings → Environment Variables:
+
+| المتغير | مطلوب | القيمة / الملاحظة |
+| --- | --- | --- |
+| `TELEGRAM_BOT_TOKEN` | نعم | توكن البوت من BotFather. |
+| `TELEGRAM_WEBHOOK_SECRET` | مفضّل | أي نص عشوائي طويل. تيليجرام بيبعته مع كل تحديث والبوت بيرفض أي طلب مش مطابق. |
+| `MODE_BOT_INTERNAL_SECRET` | نعم | سر داخلي بين البوت وخدمة الحسابات. نفس القيمة بتُستخدم في `?secret=` لتسجيل الـ Webhook. |
+| `MODE_SHARED_PASSWORD` | نعم | كلمة سر الحساب المشترك (نفس اللي في `shared-password` قديمًا). |
+| `MODE_ENCRYPTION_KEY` | نعم | مفتاح تشفير كلمات سر الحسابات في `sarvam_api.py` (أي نص قوي خاص بك). |
+| `MODE_BOT_ENCRYPTION_KEY` | مفضّل | مفتاح Fernet للبوت: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. لو مش موجود البوت بيولّد واحد لكل نسخة. |
+| `ADMIN_IDS` | لا | معرّفات إضافية للأدمن مفصولة بفاصلة (الأدمن `8945731220` مضاف افتراضيًا). |
+| `MODE_API_URL` / `MODE_STREAM_URL` / `MODE_ACCOUNTS_URL` | لا | لو عايز البوت يكلّم الخدمات على دومين معيّن. الافتراضي: رابط الإنتاج للمشروع على Vercel. |
+| `TELEGRAM_WEBHOOK_URL` | لا | رابط الـ Webhook لو عايز تغيّره. الافتراضي `https://<دومين المشروع>/api/telegram/webhook`. |
+| `STATE_DIR` / `STORAGE_FILE` | لا | لتغيير مكان التخزين. الافتراضي `/tmp/mode-telegram` و`/tmp/mode-accounts/accounts_store.json`. |
+| `FFMPEG_BIN` | لا | مسار ffmpeg لو عايز تستخدم نسخة معيّنة بدل اللي في `imageio-ffmpeg`. |
+| `MAX_ACCOUNTS_PER_IP` | لا | الافتراضي 3 (زي الأصل). |
+
+> `TELEGRAM_LOCAL_API` لازم يفضل غير مضبوط (0) — سيرفر Telegram Bot API المحلي مش موجود على Vercel.
+
+---
+
+## 4) خطوات النشر
+
+1. ارفع محتوى مجلد `Mode-Agent-Bot` (هو اللي فيه `vercel.json` و`api/index.py`) على GitHub.
+2. Vercel → **Add New → Project** → اختار الريبو → **Root Directory = `Mode-Agent-Bot`**
+   (لو رفعت المجلد نفسه في جذر الريبو سيبها فاضية).
+3. Framework Preset: Vercel بيكتشف **Flask** تلقائيًا من `requirements.txt` — لو مش متحدد،
+   اختاره يدويًا. Build Command وOutput Directory: سيبهم فاضيين.
+4. ضيف متغيرات البيئة من الجدول فوق (Production + Preview).
+5. **Deploy**.
+6. بعد ما يخلص النشر، سجّل الـ Webhook مرة واحدة:
+
+   ```
+   https://<دومين-المشروع>/api/telegram/setup?secret=<MODE_BOT_INTERNAL_SECRET>
+   ```
+
+   المفروض يرجّع `{"ok": true, ...}`. للتأكد:
+
+   ```
+   https://<دومين-المشروع>/api/telegram/status?secret=<MODE_BOT_INTERNAL_SECRET>
+   ```
+
+   وللتجربة السريعة: `GET /health` و`GET /api/endpoints`.
+
+> مهم: لازم **Deployment Protection** تكون مقفولة على الـ Production (Settings → Deployment Protection)
+> لأن البوت بينادي مسارات الخدمات على نفس الدومين عبر HTTPS.
+
+---
+
+## 5) حاجات لازم تعرفها (حدود Vercel)
+
+- **التخزين مؤقت**: القرص على Vercel بيتفضّى مع كل نسخة جديدة من الدالة. يعني
+  `bot.sqlite3` (المستخدمين، الكريدت، المحادثات) و`accounts_store.json` و`encryption.key`
+  ممكن يضيعوا في أي وقت. لو محتاج بيانات ثابتة لازم تخزين خارجي (قاعدة بيانات/Redis)
+  — وده مش جزء من التعديل الحالي.
+- **مدة التنفيذ**: أقصى مدة للدالة 300 ثانية (`maxDuration` في `vercel.json`). الردود
+  الطويلة أوي من Mode ممكن تتقطع. تقدر تزوّدها لحد 800 على خطة Pro.
+- **رد الـ Webhook**: المعالجة بتحصل جوه نفس الطلب، وتيليجرام ممكن يعيد إرسال نفس التحديث
+  لو الرد اتأخر — التكرار متجاهَل بجدول `webhook_updates`.
+- **/stop**: مش هيوقف رد شغّال في نسخة تانية من الدالة (كل نسخة ليها الذاكرة بتاعتها)؛
+  بيبعت طلب الإيقاف لـ Mode زي الأصل.
+- **الألبومات**: الصور اللي بتيجي في مجموعة واحدة ممكن تتفصل لطلبات منفصلة لأن كل تحديث
+  ممكن يوصل لنسخة مختلفة من الدالة.
+- **السعة**: `WORKERS=48` و`MAX_REQUESTS=200` في `bot.py` كانت لسيرفر واحد شغّال دايمًا؛
+  على Vercel السعة بتتحكم فيها خطة الحساب (عدد النسخ المتزامنة).
+- **الملفات الكبيرة**: سيرفر Telegram المحلي كان بيسمح بملفات لحد 100 ميجا؛ على Vercel
+  البوت بيستخدم `api.telegram.org` فالحد 20 ميجا.
