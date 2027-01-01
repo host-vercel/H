@@ -1,0 +1,128 @@
+﻿service,method,path,description_ar,auth_header,response_dto,confidence
+auth,POST,/api/v2/auth/jwt,تبديل جلسة Kratos بـ org JWT,X-Session-Token,OrgJwtResponse,مؤكد
+auth,GET,/api/v2/me,بيانات المستخدم الحالي,Bearer,UserProfileResponse,مؤكد
+auth,PATCH,/api/v2/me/profile,تحديث الملف الشخصي,Bearer,UserProfileResponse,مؤكد
+auth,GET,/api/v2/me/orgs-with-workspaces,كل المؤسسات مع مساحاتها,Bearer,List<OrgWithWorkspaces>,مؤكد
+auth,GET,/api/v2/me/products/{product},صلاحية منتج للمستخدم (gate),Bearer,GateInfo,مؤكد
+auth,POST,/api/v2/assets/upload,رفع أصل (صورة),Bearer,AssetUploadResponse,مؤكد
+auth,POST,/api/v2/orgs,إنشاء مؤسسة,Bearer,OrgDto,مؤكد
+auth,GET,/api/v2/orgs/{orgId},تفاصيل مؤسسة,Bearer,OrgDto,مؤكد
+auth,PATCH,/api/v2/orgs/{orgId},تعديل مؤسسة,Bearer,OrgDto,مؤكد
+auth,GET,/api/v2/orgs/{orgId}/model-training-consent,حالة موافقة تدريب النموذج,Bearer,JSON,مؤكد
+auth,PUT,/api/v2/orgs/{orgId}/model-training-consent,تعديل موافقة التدريب,Bearer,ModelTrainingConsentDto,مؤكد
+auth,GET,/api/v2/orgs/{orgId}/products,منتجات المؤسسة,Bearer,List<OrgProductEntryDto>,مؤكد
+auth,GET,/api/v2/orgs/{orgId}/members?page&page_size&q,أعضاء المؤسسة,Bearer,List<OrgMemberDto>,مؤكد
+auth,PATCH,/api/v2/orgs/{orgId}/members/{memberId},تعديل عضو,Bearer,OrgMemberDto,مؤكد
+auth,DELETE,/api/v2/orgs/{orgId}/members/{memberId},حذف عضو,Bearer,-,مؤكد
+auth,POST,/api/v2/orgs/{orgId}/invitations,إرسال دعوة,Bearer,InvitationDto,مؤكد
+auth,DELETE,/api/v2/orgs/{orgId}/invitations/{invitationId},إلغاء دعوة,Bearer,-,مؤكد
+auth,GET,/api/v2/orgs/{orgId}/workspaces?page&page_size,مساحات المؤسسة,Bearer,List<WorkspaceDto>,مؤكد
+auth,POST,/api/v2/orgs/{orgId}/workspaces,إنشاء مساحة,Bearer,WorkspaceDto,مؤكد
+auth,PATCH,/api/v2/workspaces/{workspaceId},تعديل مساحة,Bearer,WorkspaceDto,مؤكد
+auth,DELETE,/api/v2/workspaces/{workspaceId},حذف مساحة,Bearer,-,مؤكد
+auth,POST,/api/v2/workspaces/{workspaceId}/grants,منح صلاحية,Bearer,JSON,مؤكد
+auth,DELETE,/api/v2/workspaces/{workspaceId}/grants/{grantId},سحب صلاحية,Bearer,-,مؤكد
+kratos,GET,/self-service/login/api?return_session_token_exchange_code=true&return_to=,بدء تدفّق الدخول,-,KratosFlowResponse,مؤكد
+kratos,GET,/self-service/{flow}/flows?id={id},قراءة تدفّق (login/registration/recovery/settings),X-Session-Token,KratosFlowResponse,مؤكد
+kratos,POST,/self-service/login?flow={id},إرسال بيانات الدخول,-,Session/Redirect,قياسي (Kratos)
+kratos,GET,/self-service/settings/api?return_to=,تدفّق إعدادات الحساب,X-Session-Token,KratosFlowResponse,مؤكد
+kratos,DELETE,/self-service/logout/api,تسجيل الخروج,X-Session-Token,-,مؤكد
+kratos,GET,/sessions/whoami,الجلسة الحالية,X-Session-Token,Session,مؤكد
+kratos,GET,/sessions/token-exchange?init_code&return_to_code,تبديل كود الدخول بجلسة,-,KratosLoginResponse,مؤكد
+gate,POST,/v1/invite/redeem,استبدال كود دعوة,Bearer,GateInfo,مؤكد
+gate,POST,/v1/devices,تسجيل جهاز,Idempotency-Key,RegisterDeviceResponse,مؤكد
+gate,POST,/v1/devices/connect,ربط الجهاز بالحساب,X-Login-Id,JSON,مؤكد
+gate,GET,/v1/migration/status,حالة الترحيل,Bearer,MigrationStatusResponse,مؤكد (المضيف مُستنتج)
+campaigns,POST,/v1/eligibility,أهلية الحملة,Bearer + X-Product-Name,CampaignEligibilityResponse,مؤكد
+campaigns,POST,/v1/redeem,استبدال الحملة,Bearer + X-Product-Name,CampaignRedeemResponse,مؤكد
+indus,GET,/v2/agents?limit=,قائمة الوكلاء,Bearer,AgentListResponseDto,مؤكد
+indus,POST,/v2/agents,إنشاء وكيل,Bearer,AgentResourceDto,مؤكد
+indus,GET,/v2/agents/{id},تفاصيل وكيل,Bearer,AgentResourceDto,مؤكد
+indus,PATCH,/v2/agents/{id},تعديل وكيل,Bearer,AgentResourceDto,مؤكد
+indus,DELETE,/v2/agents/{id},حذف وكيل,Bearer,-,مؤكد
+indus,POST,/v2/agents/{id}/publish,نشر وكيل,Bearer,AgentResourceDto,مؤكد
+indus,POST,/v2/agents/{id}/unpublish,إلغاء نشر,Bearer,AgentResourceDto,مؤكد
+indus,GET,/v2/agents/{id}/versions,إصدارات الوكيل,Bearer,List<AgentResourceDto>,مُستنتج
+indus,GET,/v1/agents/{id}/channels,قنوات الوكيل,Bearer,AgentChannelsResponseDto,مؤكد
+indus,GET,/v1/agents/{id}/instructions,تعليمات الوكيل,Bearer,InstructionsResponseDto,مؤكد
+indus,PUT,/v1/agents/{id}/instructions,تحديث التعليمات,Bearer,InstructionsResponseDto,مؤكد
+indus,GET,/v1/agents/{id}/apps,تطبيقات الوكيل,Bearer,List<AgentAppDto>,مؤكد
+indus,POST,/v1/agents/{id}/apps/{appId},ربط تطبيق,Bearer,-,مؤكد
+indus,DELETE,/v1/agents/{id}/apps/{appId},فصل تطبيق,Bearer,-,مؤكد
+indus,GET,/v1/agents/{id}/collections,قواعد معرفة الوكيل,Bearer,List<AgentCollectionBindingDto>,مؤكد
+indus,POST,/v1/agents/{id}/collections,ربط قاعدة معرفة,Bearer,-,مؤكد
+indus,DELETE,/v1/agents/{id}/collections/{cid},فصل قاعدة معرفة,Bearer,-,مؤكد
+indus,GET,/v1/agents/{id}/skills,مهارات الوكيل,Bearer,List<AgentSkillDto>,مؤكد
+indus,POST,/v1/agents/{id}/skills/{sid},ربط مهارة,Bearer,-,مؤكد
+indus,DELETE,/v1/agents/{id}/skills/{sid},فصل مهارة,Bearer,-,مؤكد
+indus,GET,/v2/apps?limit=,التطبيقات المتاحة/المربوطة,Bearer,AppResourceDto/AppListResponse,مؤكد
+indus,POST,/v1/apps/{id}/connect,بدء ربط تطبيق,Bearer,ConnectAppResponse,مؤكد
+indus,DELETE,/v1/apps/{id}/connection,فصل تطبيق,Bearer,-,مؤكد
+indus,POST,/v1/collections,إنشاء قاعدة معرفة,Bearer,KnowledgeCollection,مؤكد
+indus,PATCH,/v1/collections/{id},تعديل قاعدة معرفة,Bearer,KnowledgeCollection,مؤكد
+indus,GET,/v2/collections?limit=,قائمة قواعد المعرفة,Bearer,JSON,مؤكد
+indus,GET,/v2/collections,بحث في مكتبة المعرفة,Bearer,EntityPageDto<JsonObject>,مؤكد
+indus,GET,/v2/collections/{id},تفاصيل قاعدة معرفة,Bearer,KnowledgeCollection,مؤكد
+indus,POST,/v2/collections/{id},إنشاء/تعديل عبر v2,Bearer,KnowledgeCollection,مؤكد
+indus,DELETE,/v2/collections/{id},حذف قاعدة معرفة,Bearer,-,مؤكد
+indus,GET,/v1/collections/{id}/files?limit=,ملفات القاعدة,Bearer,JSON,مؤكد
+indus,POST,/v1/collections/{id}/files,بدء رفع ملف,Bearer,InitFileUploadResponse,مؤكد
+indus,POST,/v1/collections/{id}/files/{fid}/complete,تأكيد الرفع,Bearer,-,مؤكد
+indus,DELETE,/v1/collections/{id}/files/{fid},حذف ملف,Bearer,-,مؤكد
+indus,GET,/v1/collections/{id}/files/{fid}/raw?disposition=,رابط تحميل الملف,Bearer,CollectionFileRawUrl,مؤكد
+indus,GET,/v1/collections/{id}/agents,الوكلاء المرتبطون بالقاعدة,Bearer,JSON,مؤكد
+indus,GET,/v2/skills?limit=,قائمة المهارات,Bearer,JSON,مؤكد
+indus,POST,/v2/skills,إنشاء مهارة,Bearer,Skill,مؤكد
+indus,GET,/v2/skills/{id},تفاصيل مهارة,Bearer,Skill,مؤكد
+indus,PATCH,/v2/skills/{id},تعديل مهارة,Bearer,Skill,مؤكد
+indus,DELETE,/v2/skills/{id},حذف مهارة,Bearer,-,مؤكد
+indus,POST,/v2/skills/{id}/clone,نسخ مهارة,Bearer,Skill,مؤكد
+indus,POST,/v1/skills/upload-url,رابط رفع مهارة مستوردة,Bearer,SkillImportInitResponse,مؤكد
+indus,GET,/v1/skills/{id}/files,ملفات المهارة,Bearer,JSON,مؤكد
+indus,GET,/v1/skills/{id}/files/{path},قراءة ملف مهارة,Bearer,SkillFileContent,مؤكد
+indus,PUT,/v1/skills/{id}/files/{path},كتابة ملف مهارة,Bearer,-,مؤكد
+indus,GET,/v2/crons,كل المهام المجدولة,Bearer,CronListResponseDto,مؤكد
+indus,POST,/v2/crons,إنشاء مهمة مجدولة,Bearer,CronResourceDto,مؤكد
+indus,GET,/v2/crons/{id},تفاصيل مهمة,Bearer,CronResourceDto,مؤكد
+indus,PATCH,/v2/crons/{id},تعديل مهمة,Bearer,CronResourceDto,مؤكد
+indus,DELETE,/v2/crons/{id},حذف مهمة,Bearer,-,مؤكد
+indus,POST,/v1/crons/{id}/pause,إيقاف مؤقت,Bearer,CronReadDto,مؤكد
+indus,POST,/v1/crons/{id}/resume,استئناف,Bearer,CronReadDto,مؤكد
+indus,POST,/v1/crons/{id}/trigger,تشغيل فوري,Bearer,TriggerCronResponseDto,مؤكد
+indus,GET,/v1/crons/{id}/runs?limit=,سجل تشغيل المهمة,Bearer,CronRunPageDto,مؤكد
+indus,POST,/v1/artifacts/upload-url,رابط رفع أصل,Bearer,UploadUrlResponse,مؤكد
+indus,POST,/v1/artifacts/commit,تثبيت أصل,Bearer,-,مؤكد
+indus,POST,/v1/build-sessions,بدء جلسة بناء وكيل,Bearer,BuildSessionResponseDto,مؤكد
+indus,GET,/v1/base-agent,قدرات الوكيل الأساسي,Bearer,BaseAgentCapabilitiesResponse,مؤكد
+indus,POST,/v1/base-agent?integrationSessionId=,إنشاء وكيل أساسي,Bearer,-,مؤكد
+indus,DELETE,/v1/base-agent?resourceType&resourceId&integrationSessionId,حذف مورد وكيل أساسي,Bearer,-,مؤكد
+indus,GET,/v1/channels/{id}/groups,مجموعات قناة,Bearer,ChannelGroupsResponseDto,مؤكد
+chat,GET,/livez,فحص صحة الخدمة,-,200 OK,مؤكد
+chat,POST,/v1/conversations,إنشاء محادثة,Bearer,ConversationView,مؤكد
+chat,GET,/v1/conversations?limit&cursor&q,قائمة المحادثات,Bearer,ConversationListResponse,مؤكد
+chat,GET,/v1/conversations/{id},تفاصيل محادثة,Bearer,ConversationDetailResponse,مؤكد
+chat,PATCH,/v1/conversations/{id},تعديل محادثة,Bearer,ConversationView,مؤكد
+chat,DELETE,/v1/conversations/{id},حذف محادثة,Bearer,-,مؤكد
+chat,POST,/v1/conversations/{id}/pin,تثبيت,Bearer,ConversationView,مؤكد
+chat,POST,/v1/conversations/{id}/unpin,إلغاء التثبيت,Bearer,ConversationView,مؤكد
+chat,GET,/v1/conversations/{id}/messages?limit&cursor&delegationId,رسائل المحادثة,Bearer,ConversationMessagesResponse,مؤكد
+chat,POST,/v1/conversations/{id}/messages,إرسال رسالة,Bearer,ConversationView,مؤكد
+chat,POST,/v1/conversations/{id}/clarify,الإجابة على سؤال توضيحي,Bearer,-,مؤكد
+chat,POST,/v1/conversations/{id}/stop,إيقاف الرد الحالي,Bearer,-,مؤكد
+chat,POST,/v1/conversations/{id}/subagents/{sid}/stop,إيقاف وكيل فرعي,Bearer,StopSubagentDto,مؤكد
+chat,PATCH,/v1/conversations/{id}/responses/{rid}/feedback,تقييم رد,Bearer,-,مؤكد
+chat,GET,/v1/conversations/{id}/events,بث أحداث المحادثة (SSE),Bearer + Last-Event-ID,text/event-stream,مؤكد
+chat,GET,/v1/conversations/{id}/stream?activeResponseId&reconnectFlag,بث توليد الرد (SSE),Bearer + Last-Event-ID,text/event-stream,مؤكد
+chat,POST,/v1/conversations/{id}/queue,إضافة دور للطابور,Bearer,QueueAccepted,مؤكد
+chat,PATCH,/v1/conversations/{id}/queue/{qid},تعديل دور في الطابور,Bearer,QueuedTurnDto,مؤكد
+chat,DELETE,/v1/conversations/{id}/queue/{qid},حذف دور من الطابور,Bearer,-,مؤكد
+chat,POST,/v1/conversations/{id}/queue/{qid}/send-now,إرسال الدور فوراً,Bearer,QueuedTurnDto,مؤكد
+chat,GET,/v1/conversations/{id}/artifacts/{aid}/download-url?disposition,رابط تحميل مرفق,Bearer,DownloadUrlResponse,مؤكد
+chat,PUT,/v1/conversations/{id}/ui-surfaces/{sid}/state,حفظ حالة واجهة تفاعلية,Bearer,-,مؤكد
+chat,POST,/v1/responses,إنشاء رد (Responses API),Bearer,JSON,مؤكد
+chat,POST,/v1/speech/synthesize,تحويل نص إلى كلام,Bearer,Audio/JSON,مؤكد
+chat,POST,/v1/speech/transcribe,تحويل كلام إلى نص (audio/wav),Bearer,TranscribeResponseDto,مؤكد
+chat,WS,/v2/speech/stream?sampleRate&partials,بث صوتي مباشر,X-Login-Id + panja-stt.v1,WebSocket,مؤكد
+chat,WS,/,قناة الدردشة الحية (ChatWebSockets),X-Login-Id,WebSocket,مؤكد
+idp,GET,https://appleid.apple.com/auth/authorize?client_id=ai.sarvam.indus.auth&response_type=id_token&redirect_uri=,دخول Apple (OIDC) عبر صفحة ويب ثم العودة إلى OidcRedirectActivity,-,id_token,مؤكد
+idp,GET,https://accounts.google.com/o/oauth2/revoke?token=,إبطال توكن Google,-,204/200,مؤكد
