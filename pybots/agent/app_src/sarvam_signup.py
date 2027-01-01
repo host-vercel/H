@@ -151,7 +151,7 @@ class TempMail:
     """صندوق بريد مؤقت من mail.tm — إنشاء، استلام، قراءة."""
 
     def __init__(self, base=MAILTM_BASE):
-        if base not in (MAILTM_BASE, "https://api.duckmail.sbs"):
+        if base not in (MAILTM_BASE, "https://api.duckmail.sbs", "https://api.mail.gw"):
             raise ValueError("Unsupported mail provider")
         self.base = base
         self.address = None

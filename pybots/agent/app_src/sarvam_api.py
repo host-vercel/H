@@ -341,19 +341,23 @@ def _create_account(password, ip, device=""):
 
     doms = []
     mail_base = None
-    for candidate in ("https://api.duckmail.sbs", sv.MAILTM_BASE):
+    provider_errors = []
+    for candidate in ("https://api.duckmail.sbs", sv.MAILTM_BASE, "https://api.mail.gw"):
+        host = candidate.split("//", 1)[-1]
         try:
             st, data = sv.http_json("GET", candidate + "/domains")
             found = data if isinstance(data, list) else (data.get("hydra:member") or data.get("member") or [])
             if st == 200 and found:
                 doms, mail_base = found, candidate
                 break
+            provider_errors.append("%s status=%s" % (host, st))
         except sv.RateLimitError:
             raise
-        except Exception:
+        except Exception as e:
+            provider_errors.append("%s %s: %s" % (host, type(e).__name__, str(e)[:80]))
             continue
     if not doms or not mail_base:
-        raise RuntimeError("temporary mailbox providers unavailable")
+        raise RuntimeError("temporary mailbox providers unavailable (%s)" % "; ".join(provider_errors)[:220])
 
     store_now = _load()
     used = {str(r.get("email", "")).lower() for r in store_now}
@@ -468,7 +472,7 @@ def api_bot_signup():
     supplied = request.headers.get("X-Mode-Bot-Secret", "")
     # On Vercel the bot reaches this route over HTTPS, so the loopback check is dropped there.
     trusted_origin = request.remote_addr in ("127.0.0.1", "::1") or os.environ.get("VERCEL") == "1"
-    if not trusted_origin or not secret or not hmac.compare_digest(secret, supplied):
+    if not trusted_origin or not secret or not hmac.compare_digest(secret.encode('utf-8'), supplied.encode('utf-8')):
         return err(403, "forbidden")
     body = request.get_json(silent=True) or {}
     password = str(body.get("password") or "")

@@ -20,6 +20,7 @@ import os
 import queue
 import sys
 import threading
+import time
 from urllib.parse import urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -214,7 +215,7 @@ def telegram_webhook():
     secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
     if secret:
         supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
-        if not hmac.compare_digest(secret, supplied):
+        if not hmac.compare_digest(secret.encode("utf-8"), supplied.encode("utf-8")):
             return jsonify({"ok": False, "error": "forbidden"}), 403
     update = request.get_json(silent=True)
     if not isinstance(update, dict) or not update:
@@ -229,7 +230,7 @@ def telegram_webhook():
 def _setup_allowed():
     expected = os.environ.get("MODE_BOT_INTERNAL_SECRET", "")
     supplied = request.headers.get("X-Mode-Bot-Secret") or request.args.get("secret", "")
-    return bool(expected) and hmac.compare_digest(expected, supplied)
+    return bool(expected) and hmac.compare_digest(expected.encode("utf-8"), supplied.encode("utf-8"))
 
 
 @local_app.route("/api/telegram/setup", methods=["GET", "POST"])
@@ -253,6 +254,37 @@ def telegram_status():
         return jsonify({"ok": True, "webhook": _bot().tg("getWebhookInfo", {})})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)[:300]}), 500
+
+
+@local_app.route("/api/telegram/selftest", methods=["GET", "POST"])
+def telegram_selftest():
+    """فحص اتصال إنشاء الحسابات من داخل الدالة (بدون إنشاء أي حساب)."""
+    if not _setup_allowed():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    import sarvam_signup as sv
+
+    checks = {}
+    targets = (
+        ("duckmail", "https://api.duckmail.sbs/domains"),
+        ("mail.tm", "https://api.mail.tm/domains"),
+        ("mail.gw", "https://api.mail.gw/domains"),
+        ("sarvam_registration", sv.KRATOS_BASE + "/identity/self-service/registration/api"),
+    )
+    for name, url in targets:
+        started = time.time()
+        try:
+            status, data = sv.http_json("GET", url, timeout=20)
+            checks[name] = {"status": status, "seconds": round(time.time() - started, 1)}
+        except Exception as e:
+            checks[name] = {"error": (type(e).__name__ + ": " + str(e))[:160],
+                            "seconds": round(time.time() - started, 1)}
+    try:
+        import certifi
+        ca_bundle = certifi.where()
+    except Exception:
+        ca_bundle = ""
+    return jsonify({"ok": True, "checks": checks, "ca_bundle": ca_bundle,
+                    "otp_timeout": sv.OTP_TIMEOUT})
 
 
 # ------------------------------------------------------------------

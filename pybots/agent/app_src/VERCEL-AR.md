@@ -111,6 +111,11 @@ Vercel بيشغّل **دالة واحدة** (Framework Preset: Flask)، فالت
   `account provisioning failed status=502 detail=...` — و`/api/internal/bot-signup` بيرجّع نفس التفصيل في `detail`.
 - لو الرسالة `provider_rate_limited` فالسبب من مزوّد البريد/سارفام مش من الكود؛ استنى المدة المذكورة.
 - لو الرسالة `إعداد إنشاء الحسابات غير مكتمل` فالمتغير `MODE_BOT_INTERNAL_SECRET` مش مضبوط.
+- **الأدمن بيشوف السبب التقني في نفس رسالة البوت**: بيتضاف سطر
+  `(سبب تقني: HTTP 502 — ...)` لأن `is_admin(uid)` صحيح. باقي المستخدمين بيشوفوا الرسالة العادية.
+- لفحص الاتصال من داخل Vercel من غير إنشاء أي حساب:
+  `https://<دومين-المشروع>/api/telegram/selftest?secret=<MODE_BOT_INTERNAL_SECRET>`
+  بيرجّع حالة كل مزوّد بريد + سارفام + مكان حزمة الشهادات + مدة انتظار الكود.
 
 ---
 

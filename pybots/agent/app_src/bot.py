@@ -349,8 +349,11 @@ def account(uid,force_individual=False):
    except (TypeError,ValueError):minutes=15
    raise AccountRateLimited('خدمة إنشاء الحسابات حددت عدد المحاولات مؤقتًا. حاول بعد نحو '+str(minutes)+' دقيقة.')
   if not r.ok or not j.get('ok'):
-   log.warning('account provisioning failed status=%s detail=%s',r.status_code,str(j.get('detail') or j.get('error') or '')[:200])
-   raise RuntimeError('تعذر تجهيز حسابك المستقل الآن، حاول مرة أخرى لاحقًا.')
+   detail=str(j.get('detail') or j.get('error') or '').strip()[:200]
+   log.warning('account provisioning failed status=%s detail=%s',r.status_code,detail)
+   message='تعذر تجهيز حسابك المستقل الآن، حاول مرة أخرى لاحقًا.'
+   if is_admin(uid) and detail:message+='\n(سبب تقني: HTTP '+str(r.status_code)+' — '+detail+')'
+   raise RuntimeError(message)
   a=j.get('account') or {}
   if not a.get('jwt'):raise RuntimeError('حسابك غير متاح حاليًا أو يحتاج استعادة.')
   if row['account_mode']!='individual':
