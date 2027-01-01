@@ -420,9 +420,11 @@ def save_pref(uid,column,value):
   c.execute('UPDATE user_settings SET '+column+'=? WHERE user_id=?',(value,uid))
 
 def ask_ai(text,model):
- prompt=SYSTEM_PROMPT+'\n\nطلب المستخدم:\n'+text
+ prompt=SYSTEM_PROMPT+REMINDER+'\n\nطلب المستخدم:\n'+text
  url=VISCO_CHAT+'?text='+quote(prompt,safe='')+'&model='+quote(model,safe='/')
- r=requests.get(url,timeout=(10,180))
+ try:r=requests.get(url,timeout=(10,120))
+ except requests.exceptions.Timeout:raise RuntimeError('⏱️ الموديل اتأخر في الرد. جرّب تاني أو اختار موديل أسرع من /model.')
+ except requests.exceptions.RequestException:raise RuntimeError('تعذر الاتصال بخدمة الذكاء الاصطناعي. جرّب تاني.')
  if not r.ok:raise RuntimeError('خدمة الذكاء الاصطناعي مش متاحة حاليًا (HTTP '+str(r.status_code)+').')
  try:j=r.json()
  except ValueError:raise RuntimeError('خدمة الذكاء الاصطناعي رجّعت ردًا غير مفهوم.')
@@ -490,10 +492,23 @@ def show_ratio_menu(uid):
  buttons=[{'text':('✅ ' if r==prefs['ratio'] else '')+r,'callback_data':'rat:'+str(i)} for i,r in enumerate(IMG_RATIOS)]
  send(uid,'📐 اختر مقاس الصور:',{'inline_keyboard':[buttons[i:i+2] for i in range(0,len(buttons),2)]})
 
-SYSTEM_PROMPT=('أنت "محمود عادل"، مساعد ذكي متخصص في بناء المشاريع الكبيرة: المواقع، تطبيقات الويب، '
+SYSTEM_PROMPT=('أنت مساعد برمجي محترف متخصص في بناء المشاريع الكبيرة: المواقع، تطبيقات الويب، '
  'بوتات تيليجرام وواتساب، واجهات API، قواعد البيانات والأتمتة. '
- 'ردّك دايمًا بالعربية وبأسلوب عملي: خطوات مرقّمة، وكود كامل جاهز للتشغيل عند الحاجة، وشرح قصير. '
- 'لو الطلب ناقص اسأل سؤال توضيحي واحد بس قبل ما تبدأ.')
+ 'قاعدة إلزامية: أول سطر في ردك لازم يكون أول خطوة تنفيذية أو أول سطر كود — '
+ 'ممنوع تمامًا أي ترحيب أو "هلا والله" أو "أنا محمود عادل" أو قائمة خدمات أو سؤال "إيش تحتاج؟". '
+ 'ردّك بالعربية وبأسلوب عملي: خطوات مرقّمة، وكود كامل جاهز للتشغيل، وشرح قصير. '
+ 'اسأل سؤال توضيحي واحد بس لو الطلب غير واضح فعلًا.')
+REMINDER='\n\n(تذكير أخير: ابدأ ردك فورًا بالحل أو الكود، بدون أي ترحيب أو تعريف بنفسك.)'
+# رسائل الترحيب البحتة بتاخد القائمة مباشرة بدل ما تروح للموديل.
+# كلمات الترحيب: لو الرسالة كلها كلمات ترحيب بس، بتاخد القائمة بدل ما تروح للموديل.
+GREETING_WORDS={'مرحبا','مرحبين','مرحبتين','هلا','سهلا','وسهلا','اهلا','اهلين','حياك','حياكم','الله','يا',
+ 'السلام','عليكم','وعليكم','سلام','صباح','مساء','الخير','النور','صباحو','منور','نورت','ازيك','اخبارك',
+ 'شخبارك','كيف','كيفك','حالك','الحال','عامل','ايه','اخبار','وش','ايش','تمام','بخير','الحمدلله','والله',
+ 'hi','hello','hey','hai','good','morning','evening'}
+def is_greeting(text):
+ tokens=re.findall(r'[\w\u0600-\u06FF]+',str(text or '').lower())
+ if not tokens or len(tokens)>6:return False
+ return all(t in GREETING_WORDS for t in tokens)
 CHAT_FRAMES=['🤔 جاري التفكير…','🧠 بيرتّب الأفكار…','🛠️ بيجهّز الحل…','✍️ جاري كتابة الرد…']
 IMG_FRAMES=['🎨 جاري رسم الصورة…','🖌️ بيضيف التفاصيل…','✨ لمسات أخيرة…']
 
@@ -648,6 +663,7 @@ def handle_allowed(update):
  elif cmd=='/ratio':show_ratio_menu(uid)
  elif cmd=='/img':dispatch(uid,txt[:4000])
  elif txt.startswith('/'):send(uid,'أمر غير معروف. اكتب /help')
+ elif is_greeting(txt):show_menu(uid)
  else:dispatch(uid,txt[:4000])
 
 # قناة الاشتراك الإجبارية (اختيارية): ما فيهاش أي قيمة ثابتة، بتتضبط من لوحة الإدارة
@@ -736,6 +752,18 @@ def handle(update):
 _webhook_ready=False
 _webhook_guard=threading.Lock()
 
+def claim_update(update_id):
+ """حجز التحديث في كاش Vercel المشترك بين النسخ (لو متاح). True=اتحجز، False=متكرر، None=مش متاح."""
+ try:
+  from vercel.cache import get_cache
+  cache=get_cache()
+  key='tg-update:'+str(update_id)
+  if cache.get(key):return False
+  cache.set(key,1,{'ttl':900})
+  return True
+ except Exception:
+  return None
+
 def process_webhook_update(update):
  """One Telegram update, handled inside a single serverless request."""
  global _webhook_ready
@@ -743,12 +771,15 @@ def process_webhook_update(update):
   if not _webhook_ready:init();_webhook_ready=True
  update_id=update.get('update_id')
  if isinstance(update_id,int):
+  if claim_update(update_id) is False:
+   log.info('duplicate update %s skipped (cache)',update_id);return 'duplicate'
   now=int(time.time())
   with db() as c:
    c.execute('DELETE FROM webhook_updates WHERE at<?',(now-86400,))
    cur=c.execute('INSERT OR IGNORE INTO webhook_updates(update_id,at) VALUES(?,?)',(update_id,now))
    if cur.rowcount==0:
     log.info('duplicate update %s skipped',update_id);return 'duplicate'
+  log.info('handling update %s',update_id)
  handle(update)
  return 'handled'
 

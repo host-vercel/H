@@ -10,3 +10,4 @@ MarkupSafe==3.0.4
 requests==2.32.5
 urllib3==2.8.1
 Werkzeug==3.1.9
+vercel-cache==0.9.1

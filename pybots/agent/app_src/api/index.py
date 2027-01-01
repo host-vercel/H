@@ -63,9 +63,28 @@ def _setup_allowed():
     return _same(supplied, expected)
 
 
-def _self_base():
-    host = (os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") or os.environ.get("VERCEL_URL") or "").strip("/")
-    return ("https://" + host) if host else ""
+def _self_bases():
+    hosts = [os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", ""), os.environ.get("VERCEL_URL", "")]
+    bases = []
+    for host in hosts:
+        host = (host or "").strip("/")
+        if host and ("https://" + host) not in bases:
+            bases.append("https://" + host)
+    return bases
+
+
+def _wait_until():
+    """دالة waitUntil بتاعة Vercel (لو متاحة) عشان نكمّل الشغل بعد الرد على تيليجرام."""
+    try:
+        from vercel.cache.context import get_context
+        return get_context().wait_until
+    except Exception:
+        return None
+
+
+async def _run_update(update):
+    import asyncio
+    await asyncio.to_thread(_bot().process_webhook_update, update)
 
 
 @app.get("/")
@@ -95,22 +114,28 @@ def health():
 
 def _hand_off(update):
     """يشغّل التحديث في استدعاء منفصل ويَرجع True لو التسليم نجح."""
-    base = _self_base()
-    if not base:
-        return False
-    try:
-        response = requests.post(
-            base + "/api/telegram/process",
-            json=update,
-            headers={"X-Mode-Bot-Secret": _internal_secret()},
-            timeout=(3, 3),
-        )
-        return response.status_code == 200
-    except requests.exceptions.ReadTimeout:
-        # النسخة التانية بدأت شغل وبقت شغّالة — الرد اتأخر بس الشغل ماشي.
-        return True
-    except Exception:
-        return False
+    headers = {"X-Mode-Bot-Secret": _internal_secret()}
+    bypass = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET", "")
+    if bypass:
+        headers["x-vercel-protection-bypass"] = bypass
+        headers["x-vercel-set-bypass-cookie"] = "true"
+    for base in _self_bases():
+        try:
+            response = requests.post(
+                base + "/api/telegram/process",
+                json=update,
+                headers=headers,
+                timeout=(3, 3),
+            )
+            if response.status_code == 200:
+                return True
+            log.warning("hand-off to %s answered %s", base, response.status_code)
+        except requests.exceptions.ReadTimeout:
+            # النسخة التانية بدأت شغل وبقت شغّالة — الرد اتأخر بس الشغل ماشي.
+            return True
+        except Exception as e:
+            log.warning("hand-off to %s failed type=%s", base, type(e).__name__)
+    return False
 
 
 @app.post("/api/telegram/webhook")
@@ -124,8 +149,19 @@ def telegram_webhook():
     update = request.get_json(silent=True)
     if not isinstance(update, dict) or not update:
         return jsonify({"ok": True})
-    # نرد على تيليجرام فورًا ونسلّم الشغل لنسخة تانية من الدالة، عشان تيليجرام ما يعيدش
-    # إرسال نفس التحديث (وده اللي كان بيخلي الرد يوصل أكتر من مرة).
+    # نرد على تيليجرام فورًا (200) والشغل يكمّل بعده:
+    # 1) عن طريق waitUntil بتاعة Vercel — الشغل يكمّل في نفس الاستدعاء بعد الرد.
+    # 2) وإلا نسلّمه لاستدعاء تاني /api/telegram/process.
+    # 3) وإلا نعالجه هنا (وده اللي بيخلي تيليجرام يعيد الإرسال لو اتأخر → ردود متكررة).
+    wait_until = _wait_until()
+    if wait_until is not None:
+        coroutine = _run_update(update)
+        try:
+            wait_until(coroutine)
+            return jsonify({"ok": True})
+        except Exception as e:
+            coroutine.close()
+            log.warning("waitUntil failed type=%s", type(e).__name__)
     if _hand_off(update):
         return jsonify({"ok": True})
     try:
