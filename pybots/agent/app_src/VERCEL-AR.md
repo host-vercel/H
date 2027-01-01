@@ -64,6 +64,8 @@ Vercel بيشغّل **دالة واحدة** (Framework Preset: Flask)، فالت
 | `STATE_DIR` / `STORAGE_FILE` | لا | لتغيير مكان التخزين. الافتراضي `/tmp/mode-telegram` و`/tmp/mode-accounts/accounts_store.json`. |
 | `FFMPEG_BIN` | لا | مسار ffmpeg لو عايز تستخدم نسخة معيّنة بدل اللي في `imageio-ffmpeg`. |
 | `MAX_ACCOUNTS_PER_IP` | لا | الافتراضي 3 (زي الأصل). |
+| `SARVAM_OTP_TIMEOUT` | لا | ثواني انتظار كود التسجيل من البريد المؤقت. الافتراضي على Vercel 100 (180 على السيرفر العادي). |
+| `SARVAM_OTP_RETRIES` | لا | عدد محاولات إعادة إرسال الكود. الافتراضي على Vercel 2 (3 على السيرفر العادي). |
 
 > `TELEGRAM_LOCAL_API` لازم يفضل غير مضبوط (0) — سيرفر Telegram Bot API المحلي مش موجود على Vercel.
 
@@ -95,6 +97,20 @@ Vercel بيشغّل **دالة واحدة** (Framework Preset: Flask)، فالت
 > مهم: لازم **Deployment Protection** تكون مقفولة على الـ Production (Settings → Deployment Protection)
 > لأن تيليجرام نفسه لازم يوصل لـ `/api/telegram/webhook` من الإنترنت.
 > `GET /health` بيرجّع كمان `missing_env` — أسماء متغيرات البيئة الناقصة (من غير قيم).
+
+---
+
+## 4.1) لو إنشاء الحساب المستقل فشل
+
+- الحساب المستقل بيتعمل أول ما المستخدم يبعت أول رسالة: بريد مؤقت ← كود ← تسجيل ← JWT.
+  ده بيستخدم `urllib` في `sarvam_signup.py`، واللي بيدوّر على شهادات TLS في نظام التشغيل.
+  في Vercel الشهادات دي مش موجودة، فكل الطلبات كانت بتفشل بـ `CERTIFICATE_VERIFY_FAILED`
+  والبوت يرد «تعذر تجهيز حسابك المستقل». الحل: `_ssl_ctx()` بقى يستخدم حزمة شهادات `certifi`
+  (اللي `requests` شغّالة بيها أصلًا) ويرجع لشهادات النظام لو مش موجودة.
+- السبب الحقيقي لأي فشل بيظهر في **Runtime Logs** على Vercel بهذا الشكل:
+  `account provisioning failed status=502 detail=...` — و`/api/internal/bot-signup` بيرجّع نفس التفصيل في `detail`.
+- لو الرسالة `provider_rate_limited` فالسبب من مزوّد البريد/سارفام مش من الكود؛ استنى المدة المذكورة.
+- لو الرسالة `إعداد إنشاء الحسابات غير مكتمل` فالمتغير `MODE_BOT_INTERNAL_SECRET` مش مضبوط.
 
 ---
 

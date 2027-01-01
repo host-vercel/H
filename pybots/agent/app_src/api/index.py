@@ -26,6 +26,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
+# Vercel: إنشاء الحساب كله (بريد مؤقت + كود + تسجيل + JWT) لازم يخلص جوه مدة الدالة،
+# فالانتظار الافتراضي للكود بيبقى أقصر ومحدود. يمكن تغييره من متغيرات البيئة.
+if os.environ.get("VERCEL") == "1":
+    os.environ.setdefault("SARVAM_OTP_TIMEOUT", "100")
+    os.environ.setdefault("SARVAM_OTP_RETRIES", "2")
+
 from flask import Flask, jsonify, request
 from requests.structures import CaseInsensitiveDict
 from requests.utils import get_encoding_from_headers

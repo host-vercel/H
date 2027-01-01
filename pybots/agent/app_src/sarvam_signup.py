@@ -48,7 +48,7 @@ TOKEN_FILE = os.environ.get(
     "/tmp/sarvam_tokens.json" if os.environ.get("VERCEL") else "sarvam_tokens.json",
 )     # بيتحفظ جنب السكريبت
 
-OTP_TIMEOUT = 180                      # ثواني انتظار الكود
+OTP_TIMEOUT = int(os.environ.get("SARVAM_OTP_TIMEOUT", "180"))   # ثواني انتظار الكود
 OTP_POLL_INTERVAL = 4
 
 BASE_HEADERS = {
@@ -65,7 +65,17 @@ BASE_HEADERS = {
 
 # ----------------------------- أدوات مساعدة -----------------------------
 def _ssl_ctx():
-    return ssl.create_default_context()
+    """سياق TLS بحزمة شهادات موثوقة.
+
+    urllib بيستخدم شهادات النظام، وفي بيئات زي Vercel مش موجودة أو فاضية، فالطلبات كلها
+    بتفشل بـ CERTIFICATE_VERIFY_FAILED. certifi (المثبتة مع requests) فيها الشهادات
+    كاملة، فبنستخدمها الأول ونرجع لشهادات النظام لو مش متاحة.
+    """
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
 
 
 class RateLimitError(RuntimeError):

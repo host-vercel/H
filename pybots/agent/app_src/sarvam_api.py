@@ -389,7 +389,7 @@ def _create_account(password, ip, device=""):
 
     session_token = None
     last_exc = None
-    for _ in range(3):
+    for _ in range(max(1, int(os.environ.get("SARVAM_OTP_RETRIES", "3")))):
         try:
             session_token = sv.register_verify(flow_id, email, username, code)
             break
@@ -502,8 +502,10 @@ def api_bot_signup():
         app.logger.warning("bot account provisioning paused due to upstream rate limit")
         return err(429, "provider rate limited", code="provider_rate_limited", retry_after=e.retry_after)
     except Exception as e:
-        app.logger.warning("bot account provisioning failed type=%s", type(e).__name__)
-        return err(502, "account provisioning failed")
+        app.logger.warning("bot account provisioning failed type=%s detail=%s",
+                           type(e).__name__, str(e)[:200])
+        return jsonify({"ok": False, "error": "account provisioning failed",
+                        "detail": (type(e).__name__ + ": " + str(e))[:200]}), 502
     finally:
         _BOT_PROVISION_LOCK.release()
 
