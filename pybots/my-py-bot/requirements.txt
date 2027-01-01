@@ -1,6 +1,0 @@
-beautifulsoup4
-requests
-pyTelegramBotAPI
-cloudscraper
-phonenumbers
-pycountry
