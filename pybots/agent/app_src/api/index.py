@@ -26,7 +26,7 @@ import requests
 log = logging.getLogger("mode-vercel")
 
 # بصمة النسخة: تظهر في /health عشان نتأكد إن النشر الجديد هو اللي شغّال.
-BUILD = "2027-01-01-v15"
+BUILD = "2027-01-01-v16"
 
 app = Flask(__name__)
 
@@ -112,6 +112,7 @@ def health():
         "build": BUILD,
         "service": "Mode Agent Bot (Vercel)",
         "bot_loaded": _bot_module is not None,
+        "wait_until": _wait_until() is not None,
         "missing_env": missing,
         "time": datetime.now(timezone.utc).isoformat(),
     })

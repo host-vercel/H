@@ -431,10 +431,12 @@ def save_pref(uid,column,value):
   c.execute('INSERT OR IGNORE INTO user_settings(user_id) VALUES(?)',(uid,))
   c.execute('UPDATE user_settings SET '+column+'=? WHERE user_id=?',(value,uid))
 
-def ask_ai(text,model):
+AI_DEADLINE=90
+
+def ask_ai_sync(text,model):
  prompt=SYSTEM_PROMPT+REMINDER+'\n\nطلب المستخدم:\n'+text
  url=VISCO_CHAT+'?text='+quote(prompt,safe='')+'&model='+quote(model,safe='/')
- try:r=HTTP.get(url,timeout=(10,120))
+ try:r=HTTP.get(url,timeout=(10,AI_DEADLINE))
  except requests.exceptions.Timeout:raise RuntimeError('⏱️ الموديل اتأخر في الرد. جرّب تاني أو اختار موديل أسرع من /model.')
  except requests.exceptions.RequestException:raise RuntimeError('تعذر الاتصال بخدمة الذكاء الاصطناعي. جرّب تاني.')
  if not r.ok:raise RuntimeError('خدمة الذكاء الاصطناعي مش متاحة حاليًا (HTTP '+str(r.status_code)+').')
@@ -444,6 +446,18 @@ def ask_ai(text,model):
  reply=str(j.get('reply') or '').strip()
  if not reply:raise RuntimeError('الرد رجع فاضي؛ جرّب تاني.')
  return reply
+
+def ask_ai(text,model,deadline=AI_DEADLINE):
+ """نداء الموديل بمهلة صارمة: لو ما ردّش في deadline ثانية بنقول للمستخدم بدل ما يعلّق."""
+ box={}
+ def run():
+  try:box['reply']=ask_ai_sync(text,model)
+  except Exception as e:box['error']=e
+ worker=threading.Thread(target=run,name='ask-ai',daemon=True);worker.start();worker.join(deadline)
+ if worker.is_alive():
+  raise RuntimeError('⏱️ الموديل اتأخر أكتر من '+str(deadline)+' ثانية. جرّب تاني أو اختار موديل أسرع من /model.')
+ if 'error' in box:raise box['error']
+ return box.get('reply','')
 
 def generate_image(prompt,style,ratio):
  url=VISCO_IMG+'?text='+quote(prompt,safe='')+'&ratio='+quote(ratio,safe=':')+'&style='+quote(style,safe='')
@@ -486,7 +500,8 @@ def show_menu(uid):
   '/help — المساعدة\n\n'
   '🧠 الموديل الحالي: '+prefs['model']+'\n'
   '🎨 الستايل: '+prefs['style']+' — المقاس: '+prefs['ratio']+'\n\n'
-  '✨ ابدأ الآن: اكتب رسالتك.'
+  '✨ ابدأ الآن: اكتب رسالتك.\n'
+  '🔖 النسخة: '+BUILD
  ))
 
 def show_model_menu(uid):
@@ -506,11 +521,10 @@ def show_ratio_menu(uid):
 
 SYSTEM_PROMPT=('أنت مساعد برمجي محترف متخصص في بناء المشاريع الكبيرة: المواقع، تطبيقات الويب، '
  'بوتات تيليجرام وواتساب، واجهات API، قواعد البيانات والأتمتة. '
- 'قاعدة إلزامية: أول سطر في ردك لازم يكون أول خطوة تنفيذية أو أول سطر كود — '
- 'ممنوع تمامًا أي ترحيب أو "هلا والله" أو "أنا محمود عادل" أو قائمة خدمات أو سؤال "إيش تحتاج؟". '
  'ردّك بالعربية وبأسلوب عملي: خطوات مرقّمة، وكود كامل جاهز للتشغيل، وشرح قصير. '
- 'اسأل سؤال توضيحي واحد بس لو الطلب غير واضح فعلًا.')
-REMINDER='\n\n(ابدأ فورًا بالحل أو الكود بدون ترحيب.)'
+ 'ابدأ من أول سطر بتنفيذ المطلوب نفسه، واسأل سؤال توضيحي واحد بس لو الطلب غير واضح فعلًا.')
+REMINDER='\n\n(نفّذ المطلوب من أول سطر.)'
+BUILD='2027-01-01-v16'
 # رسائل الترحيب البحتة بتاخد القائمة مباشرة بدل ما تروح للموديل.
 # كلمات الترحيب: لو الرسالة كلها كلمات ترحيب بس، بتاخد القائمة بدل ما تروح للموديل.
 GREETING_WORDS={'مرحبا','مرحبين','مرحبتين','هلا','سهلا','وسهلا','اهلا','اهلين','حياك','حياكم','الله','يا',
