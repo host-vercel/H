@@ -220,10 +220,57 @@ def telegram_webhook():
     update = request.get_json(silent=True)
     if not isinstance(update, dict) or not update:
         return jsonify({"ok": True})
+    # نرد على تيليجرام فورًا ونسلّم الشغل لنسخة تانية من الدالة، عشان تيليجرام ما يعيدش
+    # إرسال نفس التحديث (وده اللي كان بيخلي الرد يوصل أكتر من مرة).
+    if _hand_off(update):
+        return jsonify({"ok": True})
     try:
         _bot().process_webhook_update(update)
     except Exception as e:
         log.warning("telegram webhook failed type=%s", type(e).__name__)
+    return jsonify({"ok": True})
+
+
+def _self_base():
+    host = (os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") or os.environ.get("VERCEL_URL") or "").strip("/")
+    return ("https://" + host) if host else ""
+
+
+def _hand_off(update):
+    """يشغّل التحديث في استدعاء منفصل ويَرجع True لو التسليم نجح."""
+    base = _self_base()
+    if not base:
+        return False
+    secret = os.environ.get("MODE_BOT_INTERNAL_SECRET", "")
+    try:
+        response = requests.post(
+            base + "/api/telegram/process",
+            json=update,
+            headers={"X-Mode-Bot-Secret": secret},
+            timeout=(3, 3),
+        )
+        return response.status_code == 200
+    except requests.exceptions.ReadTimeout:
+        # النسخة التانية بدأت شغل وبقت شغّالة — الرد اتأخر بس الشغل ماشي.
+        return True
+    except Exception:
+        return False
+
+
+@local_app.post("/api/telegram/process")
+def telegram_process():
+    """معالجة تحديث واحد (بتتنادى من webhook أو من عندنا مباشرة)."""
+    expected = os.environ.get("MODE_BOT_INTERNAL_SECRET", "")
+    supplied = request.headers.get("X-Mode-Bot-Secret", "")
+    if not expected or not hmac.compare_digest(expected.encode("utf-8"), supplied.encode("utf-8")):
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    update = request.get_json(silent=True)
+    if not isinstance(update, dict) or not update:
+        return jsonify({"ok": True})
+    try:
+        _bot().process_webhook_update(update)
+    except Exception as e:
+        log.warning("telegram process failed type=%s", type(e).__name__)
     return jsonify({"ok": True})
 
 

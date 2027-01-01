@@ -1179,7 +1179,8 @@ def save_pref(uid,column,value):
   c.execute('UPDATE user_settings SET '+column+'=? WHERE user_id=?',(value,uid))
 
 def ask_ai(text,model):
- url=VISCO_CHAT+'?text='+quote(text,safe='')+'&model='+quote(model,safe='/')
+ prompt=SYSTEM_PROMPT+'\n\nطلب المستخدم:\n'+text
+ url=VISCO_CHAT+'?text='+quote(prompt,safe='')+'&model='+quote(model,safe='/')
  r=requests.get(url,timeout=(10,180))
  if not r.ok:raise RuntimeError('خدمة الذكاء الاصطناعي مش متاحة حاليًا (HTTP '+str(r.status_code)+').')
  try:j=r.json()
@@ -1218,8 +1219,9 @@ def show_menu(uid):
   '       🤖 مساعدك الذكي\n'
   '       محمود عادل ✨\n'
   '╰─ ⋅ ⋅ ── ✦ ── ⋅ ⋅ ─╯\n\n'
-  'أهلًا بيك! أنا هنا عشان أساعدك تحوّل أفكارك لحاجة حقيقية 🚀\n\n'
-  '💬 اكتب رسالتك وأنا أرد عليك.\n'
+  'أهلًا بيك! أنا هنا عشان أبني معاك مشاريعك الكبيرة 🚀\n\n'
+  '🏗️ مواقع وتطبيقات ويب — بوتات تيليجرام وواتساب — واجهات API — قواعد بيانات — أتمتة.\n'
+  '💬 اشرح فكرتك وأنا أقسّمها لخطوات وأكتب لك الكود الكامل.\n'
   '🎨 /img + وصف → تولّد صورة.\n\n'
   '⌘ أوامر تهمك:\n'
   '/model — اختيار موديل المحادثة\n'
@@ -1247,6 +1249,54 @@ def show_ratio_menu(uid):
  buttons=[{'text':('✅ ' if r==prefs['ratio'] else '')+r,'callback_data':'rat:'+str(i)} for i,r in enumerate(IMG_RATIOS)]
  send(uid,'📐 اختر مقاس الصور:',{'inline_keyboard':[buttons[i:i+2] for i in range(0,len(buttons),2)]})
 
+SYSTEM_PROMPT=('أنت "محمود عادل"، مساعد ذكي متخصص في بناء المشاريع الكبيرة: المواقع، تطبيقات الويب، '
+ 'بوتات تيليجرام وواتساب، واجهات API، قواعد البيانات والأتمتة. '
+ 'ردّك دايمًا بالعربية وبأسلوب عملي: خطوات مرقّمة، وكود كامل جاهز للتشغيل عند الحاجة، وشرح قصير. '
+ 'لو الطلب ناقص اسأل سؤال توضيحي واحد بس قبل ما تبدأ.')
+CHAT_FRAMES=['🤔 جاري التفكير…','🧠 بيرتّب الأفكار…','🛠️ بيجهّز الحل…','✍️ جاري كتابة الرد…']
+IMG_FRAMES=['🎨 جاري رسم الصورة…','🖌️ بيضيف التفاصيل…','✨ لمسات أخيرة…']
+
+class Progress:
+ """رسالة مؤقتة بتتعدّل وهي شغّالة (مؤشرات التفكير/الكتابة) وبعدين تتحوّل للرد النهائي."""
+ def __init__(self,uid,initial,frames=None):
+  self.uid=uid;self.frames=frames or CHAT_FRAMES;self.current='';self.closed=False
+  self.started=time.time();self.message_id=None
+  try:self.message_id=send(uid,initial)
+  except Exception:self.message_id=None
+  threading.Thread(target=self._tick,name='progress',daemon=True).start()
+ def _elapsed(self):
+  seconds=int(time.time()-self.started)
+  return (str(seconds)+' ث') if seconds<60 else (str(seconds//60)+' د '+str(seconds%60)+' ث')
+ def _tick(self):
+  index=1
+  while not self.closed:
+   time.sleep(3)
+   if self.closed:return
+   self.set(self.frames[index%len(self.frames)]+'  ('+self._elapsed()+')')
+   index+=1
+ def set(self,text):
+  if self.closed or not self.message_id or text==self.current:return
+  self.current=text
+  try:tg('editMessageText',{'chat_id':self.uid,'message_id':self.message_id,'text':text,'disable_web_page_preview':True},timeout=(3,8))
+  except Exception:pass
+ def finish(self,text):
+  self.closed=True
+  text=str(text or '').strip()
+  if not text:self.close();return
+  if self.message_id and len(text)<=4000:
+   try:
+    tg('editMessageText',{'chat_id':self.uid,'message_id':self.message_id,'text':text,'disable_web_page_preview':True},timeout=(5,15))
+    return
+   except Exception:pass
+  self.close()
+  send(self.uid,text)
+ def close(self):
+  self.closed=True
+  if self.message_id:
+   try:tg('deleteMessage',{'chat_id':self.uid,'message_id':self.message_id},timeout=(3,8))
+   except Exception:pass
+   self.message_id=None
+
 def work(uid,text,media=None):
  with locks_guard: lock=locks.setdefault(uid,threading.Lock())
  if not lock.acquire(blocking=False):
@@ -1268,13 +1318,18 @@ def work(uid,text,media=None):
    if not prompt:send(uid,'اكتب وصف الصورة بعد الأمر، مثال:\n/img قطة نايمة على كنبة');return
    if wallet(uid)<IMAGE_COST:send(uid,f'رصيدك غير كافٍ. توليد الصورة يكلّف {IMAGE_COST} كريدت ورصيدك {wallet(uid)}.');return
    charge_output(uid,IMAGE_COST)
-   send(uid,'🎨 جاري توليد الصورة…')
-   send_generated_image(uid,prompt,prefs['style'],prefs['ratio'])
+   progress=Progress(uid,'🎨 جاري رسم الصورة…',IMG_FRAMES)
+   try:send_generated_image(uid,prompt,prefs['style'],prefs['ratio'])
+   finally:progress.close()
    return
   if wallet(uid)<CHAT_COST:send(uid,f'رصيدك غير كافٍ. رصيدك الحالي {wallet(uid)}.');return
   charge_output(uid,CHAT_COST)
-  reply=ask_ai(text,prefs['model'])
-  send(uid,brand_text(reply))
+  progress=Progress(uid,'🤔 جاري التفكير…')
+  try:
+   reply=ask_ai(text,prefs['model'])
+  except Exception:
+   progress.close();raise
+  progress.finish(brand_text(reply))
  except Exception as e:
   log.warning('operation failed type=%s',type(e).__name__)
   try:send(uid,'⚠️ '+(str(e)[:350] if isinstance(e,RuntimeError) else 'تعذر الاتصال بخدمة الذكاء الاصطناعي. حاول لاحقًا.'))
