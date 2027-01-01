@@ -6,11 +6,7 @@
       "maxDuration": 300,
       "memory": 1024,
       "includeFiles": [
-        "bot.py",
-        "mode_api_server.py",
-        "sarvam_api.py",
-        "sarvam_signup.py",
-        "mode_api_endpoints.csv"
+        "bot.py"
       ]
     }
   }
