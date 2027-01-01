@@ -7,6 +7,30 @@ Vercel بيشغّل **دالة واحدة** (Framework Preset: Flask)، فالت
 
 المنطق نفسه ما اتغيّرش: نفس المسارات، نفس الردود، نفس قاعدة البيانات ونفس الملفات.
 
+## 0) تحديث: البوت بقى بدون حساب (viscoai)
+
+البوت ما بقاش بيستخدم Mode ولا خدمة الحسابات خالص، ومفيش أي إنشاء حساب:
+
+- **المحادثة**: `GET https://viscoai.7m.pl/ib-m/?text=<الرسالة>&model=<الموديل>` → `{"ok":true,"reply":"..."}`
+- **الصور**: `GET https://viscoai.7m.pl/i-img/?text=<الوصف>&ratio=<المقاس>&style=<الستايل>`
+  → `{"ok":true,"image_url":"...","expires_in":120}` — البوت بينزّل الصورة ويبعتها لتليجرام فورًا
+  (الرابط بيموت بعد دقيقتين).
+- **الموديلات** (`/model`): prime-intellect/intellect-4 (الافتراضي)، google/gemma-4-26b-a4b-it،
+  nvidia/nemotron-3-ultra-550b-a55b، nvidia/nemotron-3-nano-omni-30b-a3b-reasoning،
+  nvidia/nemotron-3.5-lightning، nvidia/nemotron-3.5-super-vl، liquid/lfm-3-1.7b،
+  scaledown/toolcall، recursive/flint-v1.1
+- **الستايلات** (`/style`): photo (افتراضي)، product، painting، cinematic، 3d، anime، watercolour
+- **المقاسات** (`/ratio`): 1:1 (افتراضي)، 4:5، 9:16، 16:9
+
+الأوامر: `/start` `/help` `/model` `/style` `/ratio` `/img <الوصف>` `/stop` `/admin`.
+الإعدادات بتتخزن لكل مستخدم في `user_settings` (أعمدة `model`, `img_style`, `img_ratio`).
+الكريدت: رسالة محادثة = 1، توليد صورة = 5 (`CHAT_COST` / `IMAGE_COST` في `bot.py`).
+
+اللي اتشال من البوت: تسجيل الحساب المستقل، المحادثات المحفوظة (/new, /chats, /resume, /survey)،
+الرد الصوتي (/voice_on, /voice_off)، وإرسال الملفات والصوتيات — البوت بيرد برسالة توضّح إنها
+غير مدعومة حاليًا. الأكواد القديمة بتاعة Mode لسه موجودة في `bot.py` بس مش مستخدمة، ومسارات
+`/api/signup` و`/api/call` لسه شغالة لو حبيت تستدعيها مباشرة.
+
 ---
 
 ## 1) الملفات المضافة

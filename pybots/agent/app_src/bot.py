@@ -90,6 +90,10 @@ def init():
   cols={r['name'] for r in c.execute('PRAGMA table_info(users)')}
   if 'device' not in cols:c.execute('ALTER TABLE users ADD COLUMN device BLOB')
   if 'account_mode' not in cols:c.execute("ALTER TABLE users ADD COLUMN account_mode TEXT NOT NULL DEFAULT 'shared'")
+  scols={r['name'] for r in c.execute('PRAGMA table_info(user_settings)')}
+  if 'model' not in scols:c.execute('ALTER TABLE user_settings ADD COLUMN model TEXT')
+  if 'img_style' not in scols:c.execute('ALTER TABLE user_settings ADD COLUMN img_style TEXT')
+  if 'img_ratio' not in scols:c.execute('ALTER TABLE user_settings ADD COLUMN img_ratio TEXT')
   c.execute('CREATE TABLE IF NOT EXISTS legacy_conversations(user_id INTEGER NOT NULL,cid TEXT NOT NULL,title TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(user_id,cid))')
  os.chmod(DB,0o600)
 
@@ -1137,104 +1141,143 @@ def emit_stream(uid,auth,cid,text,attachment=None,voice_output=False,_auth_retry
   try:send_voice(uid,auth,result)
   except Exception:send(uid,'⚠️ تعذر إرسال الرد الصوتي؛ النص موجود بالأعلى.')
 
+# ============================================================
+# الذكاء الاصطناعي: محادثة + توليد صور (بدون حساب ولا توكن)
+# ============================================================
+VISCO_CHAT='https://viscoai.7m.pl/ib-m/'
+VISCO_IMG='https://viscoai.7m.pl/i-img/'
+AI_MODELS=[
+ 'prime-intellect/intellect-4',
+ 'google/gemma-4-26b-a4b-it',
+ 'nvidia/nemotron-3-ultra-550b-a55b',
+ 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+ 'nvidia/nemotron-3.5-lightning',
+ 'nvidia/nemotron-3.5-super-vl',
+ 'liquid/lfm-3-1.7b',
+ 'scaledown/toolcall',
+ 'recursive/flint-v1.1',
+]
+DEFAULT_MODEL='prime-intellect/intellect-4'
+IMG_STYLES=['photo','product','painting','cinematic','3d','anime','watercolour']
+IMG_RATIOS=['1:1','4:5','9:16','16:9']
+CHAT_COST=1
+IMAGE_COST=5
+
+def user_prefs(uid):
+ with db() as c:
+  row=c.execute('SELECT model,img_style,img_ratio FROM user_settings WHERE user_id=?',(uid,)).fetchone()
+ model=(row['model'] if row and row['model'] else '')
+ style=(row['img_style'] if row and row['img_style'] else '')
+ ratio=(row['img_ratio'] if row and row['img_ratio'] else '')
+ return {'model':model if model in AI_MODELS else DEFAULT_MODEL,
+         'style':style if style in IMG_STYLES else 'photo',
+         'ratio':ratio if ratio in IMG_RATIOS else '1:1'}
+
+def save_pref(uid,column,value):
+ with db() as c:
+  c.execute('INSERT OR IGNORE INTO user_settings(user_id) VALUES(?)',(uid,))
+  c.execute('UPDATE user_settings SET '+column+'=? WHERE user_id=?',(value,uid))
+
+def ask_ai(text,model):
+ url=VISCO_CHAT+'?text='+quote(text,safe='')+'&model='+quote(model,safe='/')
+ r=requests.get(url,timeout=(10,180))
+ if not r.ok:raise RuntimeError('خدمة الذكاء الاصطناعي مش متاحة حاليًا (HTTP '+str(r.status_code)+').')
+ try:j=r.json()
+ except ValueError:raise RuntimeError('خدمة الذكاء الاصطناعي رجّعت ردًا غير مفهوم.')
+ if not isinstance(j,dict) or j.get('ok') is False:raise RuntimeError('خدمة الذكاء الاصطناعي رفضت الطلب.')
+ reply=str(j.get('reply') or '').strip()
+ if not reply:raise RuntimeError('الرد رجع فاضي؛ جرّب تاني.')
+ return reply
+
+def generate_image(prompt,style,ratio):
+ url=VISCO_IMG+'?text='+quote(prompt,safe='')+'&ratio='+quote(ratio,safe=':')+'&style='+quote(style,safe='')
+ r=requests.get(url,timeout=(10,180))
+ if not r.ok:raise RuntimeError('خدمة توليد الصور مش متاحة حاليًا (HTTP '+str(r.status_code)+').')
+ try:j=r.json()
+ except ValueError:raise RuntimeError('خدمة توليد الصور رجّعت ردًا غير مفهوم.')
+ if not isinstance(j,dict) or j.get('ok') is False:raise RuntimeError('خدمة توليد الصور رفضت الطلب.')
+ link=str(j.get('image_url') or '').strip()
+ if not link.startswith('https://'):raise RuntimeError('مفيش رابط صورة في الرد.')
+ return link
+
+def send_generated_image(uid,prompt,style,ratio):
+ link=generate_image(prompt,style,ratio)
+ r=requests.get(link,timeout=(10,120))
+ if not r.ok or not r.content:raise RuntimeError('تعذر تحميل الصورة المولّدة.')
+ mime=(r.headers.get('Content-Type') or 'image/jpeg').split(';')[0].strip() or 'image/jpeg'
+ if not mime.startswith('image/'):mime='image/jpeg'
+ ext='.png' if 'png' in mime else '.jpg'
+ resp=requests.post(TG+'sendPhoto',data={'chat_id':uid,'caption':('🎨 '+prompt)[:900]},
+                    files={'photo':('image'+ext,r.content,mime)},timeout=(10,180))
+ if not resp.ok or not resp.json().get('ok'):raise RuntimeError('تعذر إرسال الصورة لتليجرام.')
+
 def show_menu(uid):
+ prefs=user_prefs(uid)
  send(uid,(
   '╭─ ⋅ ⋅ ── ✦ ── ⋅ ⋅ ─╮\n'
   '       🤖 مساعدك الذكي\n'
   '       محمود عادل ✨\n'
   '╰─ ⋅ ⋅ ── ✦ ── ⋅ ⋅ ─╯\n\n'
   'أهلًا بيك! أنا هنا عشان أساعدك تحوّل أفكارك لحاجة حقيقية 🚀\n\n'
-  '💬 اسألني عن أي حاجة أو اطلب مني أكتب وأبحث.\n'
-  '📎 ابعت صورًا أو ملفات وخلّيني أساعدك في فهمها.\n'
-  '🎙 ابعت رسالة صوتية أو فعّل الرد الصوتي.\n'
-  '🛠 أقدر أساعدك في الأكواد وإنشاء الملفات وتنفيذ المهام.\n\n'
+  '💬 اكتب رسالتك وأنا أرد عليك.\n'
+  '🎨 /img + وصف → تولّد صورة.\n\n'
   '⌘ أوامر تهمك:\n'
-  '/new — محادثة جديدة\n'
-  '/chats — محادثاتك\n'
-  '/survey — الاستفتاء المعلّق\n'
-  '/resume — متابعة الرد\n'
-  '/stop — إيقاف الرد\n'
-  '/voice_on — تشغيل الرد الصوتي\n'
-  '/voice_off — إيقاف الرد الصوتي\n'
+  '/model — اختيار موديل المحادثة\n'
+  '/style — ستايل الصور\n'
+  '/ratio — مقاس الصور\n'
+  '/stop — إلغاء طلب منتظر\n'
   '/help — المساعدة\n\n'
-  '🔐 نحاول تجهيز حساب مستقل لكل عضو. يمكن اختيار الحساب المشترك مؤقتًا عند تعذر الإنشاء، مع خصوصية محدودة.\n\n'
-  '✨ ابدأ الآن: اكتب رسالتك أو ابعت ملفًا.'
+  '🧠 الموديل الحالي: '+prefs['model']+'\n'
+  '🎨 الستايل: '+prefs['style']+' — المقاس: '+prefs['ratio']+'\n\n'
+  '✨ ابدأ الآن: اكتب رسالتك.'
  ))
+
+def show_model_menu(uid):
+ prefs=user_prefs(uid)
+ rows=[[{'text':('✅ ' if m==prefs['model'] else '')+m,'callback_data':'mdl:'+str(i)}] for i,m in enumerate(AI_MODELS)]
+ send(uid,'🧠 اختر موديل المحادثة:',{'inline_keyboard':rows})
+
+def show_style_menu(uid):
+ prefs=user_prefs(uid)
+ buttons=[{'text':('✅ ' if s==prefs['style'] else '')+s,'callback_data':'sty:'+str(i)} for i,s in enumerate(IMG_STYLES)]
+ send(uid,'🎨 اختر ستايل الصور:',{'inline_keyboard':[buttons[i:i+2] for i in range(0,len(buttons),2)]})
+
+def show_ratio_menu(uid):
+ prefs=user_prefs(uid)
+ buttons=[{'text':('✅ ' if r==prefs['ratio'] else '')+r,'callback_data':'rat:'+str(i)} for i,r in enumerate(IMG_RATIOS)]
+ send(uid,'📐 اختر مقاس الصور:',{'inline_keyboard':[buttons[i:i+2] for i in range(0,len(buttons),2)]})
 
 def work(uid,text,media=None):
  with locks_guard: lock=locks.setdefault(uid,threading.Lock())
  if not lock.acquire(blocking=False):
-  send(uid,'فيه طلب شغال حاليًا؛ انتظر نهايته أو استخدم /stop.');return
+  send(uid,'فيه طلب شغال حاليًا؛ انتظر نهايته.');return
  typing_start(uid)
  try:
   if is_banned(uid) and not is_admin(uid):send(uid,'🚫 تم حظر استخدامك.');return
   if maintenance() and not is_admin(uid):send(uid,'🧰 البوت في وضع الصيانة. حاول لاحقًا.');return
-  if text=='/use_shared':
-   activate_fallback(uid)
-   send(uid,'✅ تم تفعيل الحساب المشترك مؤقتًا. هتبدأ محادثة منفصلة، لكن الحساب والتكاملات مشتركة والخصوصية غير مضمونة بالكامل. ابعت رسالتك أو ملفك مرة أخرى.',{'inline_keyboard':[[{'text':'🔄 جرّب حسابًا مستقلًا','callback_data':'retry:account'}]]})
-   return
-  try:
-   auth=account(uid,force_individual=(text=='/retry_account'))
-  except Exception as e:
-   log.warning('account setup failed type=%s',type(e).__name__)
-   message=str(e)[:350] if isinstance(e,RuntimeError) else 'تعذر الاتصال بخدمة الحسابات. حاول لاحقًا.'
-   buttons=[[{'text':'🔄 إعادة المحاولة','callback_data':'retry:account'}]]
-   if isinstance(e,AccountRateLimited):
-    buttons.append([{'text':'👤 استخدام حساب وهمي مشترك','callback_data':'fallback:shared'}])
-    message+='\n\nالحساب البديل مشترك والتكاملات مشتركة؛ الخصوصية ليست مضمونة بالكامل.'
-   send(uid,'⚠️ '+message,{'inline_keyboard':buttons})
-   return
-  if text=='/retry_account':
-   send(uid,'✅ حسابك جاهز. ابعت رسالتك أو ملفك مرة أخرى.')
-   return
-  if text=='/new':
-   with db() as c:c.execute('UPDATE users SET cid=? WHERE id=?',('',uid))
-   get_cid(uid,auth);send(uid,'✅ بدأت محادثة جديدة.');return
-  if text=='/resume':
-   cid=get_cid(uid,auth,False)
-   if not cid:send(uid,'لا توجد محادثة نشطة.');return
-   conv=mode(auth,'GET','/v1/conversations/'+quote(cid,safe=''))
-   if not (conv.get('activeResponseId') or conv.get('active_response_id')):
-    send(uid,'🔄 بسترجع آخر رد محفوظ وأدواته؛ قد يتكرر عرض بعض الرسائل أو الملفات.')
-   follow_survey(uid,auth,cid,None,{'monitor':True,'done':True,'ok':True});return
-  if text=='/survey':
-   cid=get_cid(uid,auth,False)
-   if cid:recover_survey(uid,auth,cid)
-   else:send(uid,'لا توجد محادثة نشطة.')
-   return
-  if text=='/chats':
-   with db() as c:rows=c.execute('SELECT cid,title FROM conversations WHERE user_id=? ORDER BY created DESC LIMIT 30',(uid,)).fetchall()
-   if not rows:send(uid,'لا توجد محادثات محفوظة.');return
-   with ThreadPoolExecutor(max_workers=6) as titles_pool:
-    titles=list(titles_pool.map(lambda row:title_for(uid,auth,row['cid'],row['title']),rows))
-   buttons=[[{'text':titles[i][:40],'callback_data':'conv:'+str(i)}] for i in range(len(rows))]
-   send(uid,'اختر محادثة:',{'inline_keyboard':buttons});return
-  estimate=max(1,(len(text or '')+99)//100)+(35 if any(k in (text or '').lower() for k in ('website','موقع','منصة','تطبيق','dashboard','قاعدة بيانات','backend')) else 0)+(10*len(media if isinstance(media,list) else ([media] if media else [])))
-  if wallet(uid)<estimate:send(uid,f'رصيدك غير كافٍ. التكلفة التقديرية {estimate} كريدت ورصيدك {wallet(uid)}.');return
-  if not charge_output(uid,estimate):send(uid,'رصيدك غير كافٍ.');return
-  cid=get_cid(uid,auth)
-  with db() as c:
-   row=c.execute('SELECT voice_output FROM user_settings WHERE user_id=?',(uid,)).fetchone()
-   voice_output=bool(row and row['voice_output'])
   if media:
-   media=media if isinstance(media,list) else [media]
-   if len(media)>10:raise RuntimeError('الحد الأقصى 10 ملفات في الرسالة الواحدة.')
-   if sum(int(item.get('file_size') or 0) for item in media)>250*1024*1024:raise RuntimeError('إجمالي الملفات في المجموعة أكبر من 250 ميجابايت.')
-   if any(int(item.get('file_size') or 0)>20*1024*1024 for item in media):send(uid,'⏳ جاري تنزيل وتجهيز الملف الكبير؛ قد يستغرق ذلك بعض الوقت.')
-   attachments=[];spoken=None
-   with media_slots, tempfile.TemporaryDirectory(prefix='mode-in-') as d:
-    for i,item in enumerate(media):
-     path=os.path.join(d,str(i));download_telegram(item['file_id'],path,item.get('file_size',0))
-     if item['kind']=='voice':
-      if len(media)!=1:raise RuntimeError('أرسل الصوت منفصلًا عن الملفات.')
-      spoken=transcribe_voice(auth,path,item.get('duration',0))
-     else:attachments.append(upload_artifact(auth,cid,path,item.get('file_name','file.bin'),item.get('mime_type','')))
-   if spoken is not None:emit_stream(uid,auth,cid,spoken,voice_output=voice_output)
-   elif attachments:emit_stream(uid,auth,cid,text or 'افحص هذه الملفات وساعدني في محتواها.',attachments,voice_output=voice_output)
-  else:emit_stream(uid,auth,cid,text,voice_output=voice_output)
+   send(uid,'📎 إرسال الملفات والرسائل الصوتية غير مدعوم حاليًا.\nاكتب طلبك نصًا، أو استخدم /img لتوليد صورة.')
+   return
+  text=(text or '').strip()
+  if not text:return
+  parts=text.split(None,1)
+  first=parts[0].split('@')[0].lower()
+  prefs=user_prefs(uid)
+  if first=='/img':
+   prompt=parts[1].strip() if len(parts)>1 else ''
+   if not prompt:send(uid,'اكتب وصف الصورة بعد الأمر، مثال:\n/img قطة نايمة على كنبة');return
+   if wallet(uid)<IMAGE_COST:send(uid,f'رصيدك غير كافٍ. توليد الصورة يكلّف {IMAGE_COST} كريدت ورصيدك {wallet(uid)}.');return
+   charge_output(uid,IMAGE_COST)
+   send(uid,'🎨 جاري توليد الصورة…')
+   send_generated_image(uid,prompt,prefs['style'],prefs['ratio'])
+   return
+  if wallet(uid)<CHAT_COST:send(uid,f'رصيدك غير كافٍ. رصيدك الحالي {wallet(uid)}.');return
+  charge_output(uid,CHAT_COST)
+  reply=ask_ai(text,prefs['model'])
+  send(uid,brand_text(reply))
  except Exception as e:
   log.warning('operation failed type=%s',type(e).__name__)
-  try:send(uid,'⚠️ '+(str(e)[:350] if isinstance(e,RuntimeError) else 'تعذر الاتصال بخدمة Mode. حاول لاحقًا.'))
+  try:send(uid,'⚠️ '+(str(e)[:350] if isinstance(e,RuntimeError) else 'تعذر الاتصال بخدمة الذكاء الاصطناعي. حاول لاحقًا.'))
   except Exception:pass
  finally:
   typing_stop(uid);lock.release()
@@ -1245,11 +1288,7 @@ def stop(uid):
   if waiting:cancelled_users.add(uid)
  if waiting:
   send(uid,'✅ تم إلغاء طلبك المنتظر.');return
- try:
-  auth=account(uid);cid=get_cid(uid,auth,False)
-  if not cid:send(uid,'لا توجد محادثة نشطة.');return
-  mode(auth,'POST','/v1/conversations/'+quote(cid,safe='')+'/stop',{});send(uid,'تم إرسال طلب إيقاف الرد.')
- except Exception:send(uid,'تعذر إيقاف الرد حاليًا.')
+ send(uid,'مفيش طلب شغّال دلوقتي.')
 
 def callback(q):
  uid=q.get('from',{}).get('id');msg=q.get('message') or {};chat=msg.get('chat') or {}
@@ -1271,25 +1310,18 @@ def callback(q):
    send(uid,'👥 المستخدمون\n'+'\n'.join(f"{r['id']} — {r['credits']} كريدت" for r in rows))
   elif a in ('ban','unban','credit','broadcast','channel'):admin_prompt(uid,a)
   return
- if data=='retry:account':
-  dispatch(uid,'/retry_account')
-  return
- if data=='fallback:shared':
-  dispatch(uid,'/use_shared')
-  return
- if data.startswith('sv:'):survey_callback(uid,data);return
- if data.startswith('conv:'):
-  try:
-   n=int(data[5:]);
-   with db() as c:
-    rows=c.execute('SELECT cid,title FROM conversations WHERE user_id=? ORDER BY created DESC LIMIT 30',(uid,)).fetchall()
-    if n<0 or n>=len(rows):return
-    c.execute('UPDATE users SET cid=? WHERE id=?',(rows[n]['cid'],uid))
-   with title_lock:cached=title_cache.get((uid,rows[n]['cid']))
-   send(uid,'✅ اخترت: '+(cached[0] if cached else rows[n]['title']))
+ if data.startswith('mdl:'):
+  try:model=AI_MODELS[int(data[4:])]
   except (ValueError,IndexError):return
- elif data.startswith('app:'):
-  send(uid,'تم إلغاء قائمة ربط التطبيقات من البوت.')
+  save_pref(uid,'model',model);send(uid,'✅ الموديل: '+model);return
+ if data.startswith('sty:'):
+  try:style=IMG_STYLES[int(data[4:])]
+  except (ValueError,IndexError):return
+  save_pref(uid,'img_style',style);send(uid,'✅ ستايل الصور: '+style);return
+ if data.startswith('rat:'):
+  try:ratio=IMG_RATIOS[int(data[4:])]
+  except (ValueError,IndexError):return
+  save_pref(uid,'img_ratio',ratio);send(uid,'✅ مقاس الصور: '+ratio);return
 
 def handle_allowed(update):
  if 'callback_query' in update:
@@ -1310,21 +1342,21 @@ def handle_allowed(update):
   else:dispatch(uid,(m.get('caption') or '')[:12000],media)
   return
  if not txt:
-  send(uid,'ابعت نصًا أو ملفًا أو رسالة صوتية.');return
+  send(uid,'ابعت رسالتك نصًا.');return
  cmd=txt.split()[0].split('@')[0]
  if cmd=='/admin':
   admin_panel(uid) if is_admin(uid) else send(uid,'غير مصرح.');return
  if is_admin(uid) and admin_text(uid,txt):return
- if not txt.startswith('/') and survey_text(uid,txt):return
  if cmd in ('/start','/help'):show_menu(uid)
  elif cmd=='/stop':
   if SERVERLESS:stop(uid)
   else:threading.Thread(target=stop,args=(uid,),daemon=True).start()
- elif cmd in ('/voice_on','/voice_off'):
-  with db() as c:c.execute('INSERT OR REPLACE INTO user_settings(user_id,voice_output) VALUES(?,?)',(uid,int(cmd=='/voice_on')))
-  send(uid,'✅ تم تفعيل الرد الصوتي.' if cmd=='/voice_on' else '✅ تم إيقاف الرد الصوتي.')
- elif txt.startswith('/') and cmd not in ('/new','/chats','/survey','/resume'):send(uid,'أمر غير معروف. اكتب /help')
- else:dispatch(uid,cmd if cmd in ('/new','/chats','/survey','/resume') else txt[:12000])
+ elif cmd=='/model':show_model_menu(uid)
+ elif cmd=='/style':show_style_menu(uid)
+ elif cmd=='/ratio':show_ratio_menu(uid)
+ elif cmd=='/img':dispatch(uid,txt[:4000])
+ elif txt.startswith('/'):send(uid,'أمر غير معروف. اكتب /help')
+ else:dispatch(uid,txt[:4000])
 
 # قناة الاشتراك الإجبارية (اختيارية): ما فيهاش أي قيمة ثابتة، بتتضبط من لوحة الإدارة
 # ← «📣 قناة الاشتراك». لو مش مضبوطة، البوت يشتغل عادي من غير شرط اشتراك.
