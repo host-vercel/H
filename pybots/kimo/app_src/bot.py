@@ -63,22 +63,17 @@ DEFAULT_CREDITS = 200
 REFERRAL_CREDITS = 100
 CHAT_COST = 2
 IMAGE_COST = 8
-BUILD_BASE_COST = 15          # تكلفة أساسية لأي مشروع
-BUILD_PER_TOOL_COST = 8      # تكلفة إضافية لكل أداة (create_artifact / create_document)
-BUILD_MAX_STEPS = 8          # أقصى خطوات للـ agent (أسرع)
+BUILD_BASE_COST = 15
+BUILD_PER_TOOL_COST = 8
+BUILD_MAX_STEPS = 6          # أقل خطوات = أسرع وأقل تكرار
 
-locks = {}
-locks_guard = threading.Lock()
-WORKERS = 32
+WORKERS = 24
 pool = ThreadPoolExecutor(max_workers=WORKERS)
 callback_pool = ThreadPoolExecutor(max_workers=4)
-access_pool = ThreadPoolExecutor(max_workers=16)
-queued_users = set()
-running_users = set()
-cancelled_users = set()
-queued_guard = threading.Lock()
+access_pool = ThreadPoolExecutor(max_workers=12)
 
-BUILD = "2027-01-02-v2.1-nokeep-fix"
+BUILD = "2027-01-02-v2.3-legendary"
+DEV_CONTACT = "@kza_4z"
 
 # ───────────────────────────── nokeep.ai ─────────────────────────────
 NOKEEP_BASE = "https://nokeep.ai"
@@ -217,6 +212,25 @@ def init():
                 created INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_history_user ON chat_history(user_id, created);
+            CREATE TABLE IF NOT EXISTS user_busy(
+                user_id INTEGER PRIMARY KEY,
+                until_ts INTEGER NOT NULL,
+                progress_mid INTEGER,
+                kind TEXT DEFAULT ''
+            );
+            CREATE TABLE IF NOT EXISTS pending_build(
+                user_id INTEGER PRIMARY KEY,
+                prompt TEXT NOT NULL,
+                model TEXT NOT NULL,
+                partial TEXT DEFAULT '',
+                created INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS sent_hash(
+                user_id INTEGER NOT NULL,
+                h TEXT NOT NULL,
+                created INTEGER NOT NULL,
+                PRIMARY KEY(user_id, h)
+            );
             """
         )
         cols = {r["name"] for r in c.execute("PRAGMA table_info(users)")}
@@ -1022,32 +1036,69 @@ def run_agent(uid, user_text, model, progress_cb=None, max_steps=BUILD_MAX_STEPS
     return final_content.strip(), files, tools_used
 
 
-# ───────────────────────────── مؤشر التقدم (رسالة واحدة فقط + منع التكرار) ─────────────────────────────
-_progress_lock = threading.Lock()
-_last_progress = {}  # uid -> message_id
+# ───────────────────────────── قفل + تقدم مبني على قاعدة البيانات (يعمل على Vercel) ─────────────────────────────
+def try_acquire_busy(uid, kind="chat", ttl=180):
+    """يحاول حجز المستخدم. يرجع True لو نجح. يمنع التكرار بين نسخ Vercel."""
+    now = int(time.time())
+    with db() as c:
+        row = c.execute("SELECT until_ts, progress_mid FROM user_busy WHERE user_id=?", (uid,)).fetchone()
+        if row and int(row["until_ts"]) > now:
+            # ما زال مشغولاً
+            return False
+        # امسح أي رسالة تقدم قديمة
+        if row and row["progress_mid"]:
+            try:
+                delete_message(uid, int(row["progress_mid"]))
+            except Exception:
+                pass
+        c.execute(
+            "INSERT OR REPLACE INTO user_busy(user_id, until_ts, progress_mid, kind) VALUES(?,?,NULL,?)",
+            (uid, now + ttl, kind),
+        )
+    return True
 
-def _kill_old_progress(uid):
-    """يحذف أي رسالة تفكير سابقة لنفس المستخدم."""
-    with _progress_lock:
-        mid = _last_progress.pop(uid, None)
-    if mid:
-        delete_message(uid, mid)
+
+def set_progress_mid(uid, mid):
+    with db() as c:
+        c.execute("UPDATE user_busy SET progress_mid=? WHERE user_id=?", (mid, uid))
+
+
+def release_busy(uid):
+    with db() as c:
+        row = c.execute("SELECT progress_mid FROM user_busy WHERE user_id=?", (uid,)).fetchone()
+        c.execute("DELETE FROM user_busy WHERE user_id=?", (uid,))
+    if row and row["progress_mid"]:
+        try:
+            delete_message(uid, int(row["progress_mid"]))
+        except Exception:
+            pass
+
+
+def already_sent(uid, content, window=600):
+    """يمنع إرسال نفس المحتوى مرتين خلال window ثانية."""
+    h = hashlib.sha256((str(uid) + "|" + (content or "")[:2000]).encode("utf-8")).hexdigest()[:24]
+    now = int(time.time())
+    with db() as c:
+        c.execute("DELETE FROM sent_hash WHERE created<?", (now - window,))
+        if c.execute("SELECT 1 FROM sent_hash WHERE user_id=? AND h=?", (uid, h)).fetchone():
+            return True
+        c.execute("INSERT OR IGNORE INTO sent_hash(user_id, h, created) VALUES(?,?,?)", (uid, h, now))
+    return False
 
 
 class Progress:
-    """رسالة واحدة تتعدل فقط. تُغلق/تُحذف عند الانتهاء. لا تسمح برسائل تفكير متعددة."""
+    """رسالة تقدم واحدة فقط، مخزنة في DB لتعمل عبر نسخ Vercel."""
 
     def __init__(self, uid, start_text="🤔 جاري التفكير…"):
         self.uid = uid
         self.message_id = None
         self.closed = False
         self.current = ""
-        _kill_old_progress(uid)  # امسح أي رسالة تفكير قديمة أولًا
         try:
             self.message_id = send_plain(uid, start_text)
             self.current = start_text
-            with _progress_lock:
-                _last_progress[uid] = self.message_id
+            if self.message_id:
+                set_progress_mid(uid, self.message_id)
         except Exception:
             self.message_id = None
 
@@ -1070,23 +1121,24 @@ class Progress:
             pass
 
     def finish(self, text):
-        """يحول رسالة التقدم إلى الرد النهائي، أو يحذفها ويرسل الرد مرة واحدة فقط."""
         if self.closed:
             return
         self.closed = True
         text = str(text or "").strip()
         mid = self.message_id
         self.message_id = None
-        with _progress_lock:
-            if _last_progress.get(self.uid) == mid:
-                _last_progress.pop(self.uid, None)
+        set_progress_mid(self.uid, None)
 
         if not text:
             if mid:
                 delete_message(self.uid, mid)
             return
 
-        # حاول استبدال رسالة التقدم بالرد النهائي
+        if already_sent(self.uid, text):
+            if mid:
+                delete_message(self.uid, mid)
+            return
+
         if mid and len(text) <= 3900:
             try:
                 tg(
@@ -1102,9 +1154,7 @@ class Progress:
                 return
             except Exception:
                 pass
-            # فشل التعديل → احذف وأرسل جديد
             delete_message(self.uid, mid)
-
         send(self.uid, text)
 
     def close(self):
@@ -1113,9 +1163,7 @@ class Progress:
         self.closed = True
         mid = self.message_id
         self.message_id = None
-        with _progress_lock:
-            if _last_progress.get(self.uid) == mid:
-                _last_progress.pop(self.uid, None)
+        set_progress_mid(self.uid, None)
         if mid:
             delete_message(self.uid, mid)
 
@@ -1212,17 +1260,165 @@ PROJECT_KEYWORDS = re.compile(
 
 def looks_like_project(text):
     t = (text or "").strip()
-    if len(t) < 12:
+    if len(t) < 8:
         return False
     return bool(PROJECT_KEYWORDS.search(t))
 
 
+def is_vague_project(text):
+    """الطلب يبدو مشروعًا لكن وصفه غير كافٍ → نعرض استبيان."""
+    t = (text or "").strip()
+    if not looks_like_project(t):
+        return False
+    # لو قصير جدًا أو بدون تفاصيل كافية
+    if len(t) < 45:
+        return True
+    detail_words = re.compile(
+        r"(ميزات|مميزات|وظائف|أوامر|لوحة|ادمن|كريدت|اشتراك|قناة|دفع|صور|ملفات|مستخدمين|قاعدة|بيانات|api|webhook|زر|أزرار)",
+        re.I,
+    )
+    return not bool(detail_words.search(t))
+
+
+def send_project_survey(uid, original_text):
+    """استبيان شفاف بأسئلة سريعة + أزرار."""
+    with db() as c:
+        c.execute(
+            "INSERT OR REPLACE INTO pending_build(user_id, prompt, model, partial, created) VALUES(?,?,?,?,?)",
+            (uid, original_text, user_prefs(uid)["model"], "survey", int(time.time())),
+        )
+    text = (
+        "📋 <b>قبل ما أبدأ البناء، وضح لي بسرعة:</b>\n\n"
+        "اختر نوع المشروع أو اضغط «فكرة أخرى» واكتب التفاصيل."
+    )
+    kb = {
+        "inline_keyboard": [
+            [
+                {"text": "🤖 بوت تيليجرام", "callback_data": "survey:bot"},
+                {"text": "🌐 موقع ويب", "callback_data": "survey:web"},
+            ],
+            [
+                {"text": "🔌 API / سكربت", "callback_data": "survey:api"},
+                {"text": "🛠️ أداة أخرى", "callback_data": "survey:tool"},
+            ],
+            [
+                {"text": "✏️ فكرة أخرى / توضيح", "callback_data": "survey:custom"},
+            ],
+        ]
+    }
+    send(uid, text, kb, parse_mode="HTML")
+
+
+def save_pending_build(uid, prompt, model, partial=""):
+    with db() as c:
+        c.execute(
+            "INSERT OR REPLACE INTO pending_build(user_id, prompt, model, partial, created) VALUES(?,?,?,?,?)",
+            (uid, prompt, model, partial, int(time.time())),
+        )
+
+
+def get_pending_build(uid):
+    with db() as c:
+        return c.execute("SELECT * FROM pending_build WHERE user_id=?", (uid,)).fetchone()
+
+
+def clear_pending_build(uid):
+    with db() as c:
+        c.execute("DELETE FROM pending_build WHERE user_id=?", (uid,))
+
+
+def do_build(uid, prompt, model, progress):
+    """تنفيذ البناء مرة واحدة مع حماية من التكرار وإرسال الملفات مرة واحدة."""
+    def on_progress(msg):
+        if progress:
+            progress.set(msg)
+
+    reply, files, tools_used = run_agent(
+        uid, prompt, model, progress_cb=on_progress, max_steps=BUILD_MAX_STEPS
+    )
+
+    cost = BUILD_BASE_COST + (tools_used * BUILD_PER_TOOL_COST)
+    if wallet(uid) < cost:
+        # نفد الكريدت أثناء/قبل الخصم
+        save_pending_build(uid, prompt, model, partial=reply or "")
+        if progress:
+            progress.close()
+        send(
+            uid,
+            "⚠️ <b>نفد رصيدك أثناء البناء.</b>\n\n"
+            f"رصيدك الحالي: {wallet(uid)} كريدت\n"
+            f"المطلوب تقريبًا: {cost} كريدت\n\n"
+            f"• شارك رابط الدعوة: /invite  (+{REFERRAL_CREDITS} كريدت لكل إحالة)\n"
+            f"• أو تواصل مع المطور للشراء: {DEV_CONTACT}\n\n"
+            "بعد ما يصلك كريدت كافٍ اكتب:\n"
+            "<b>فيكمل من حيث توقف</b>",
+            parse_mode="HTML",
+        )
+        return
+
+    if not charge_credits(uid, cost, f"بناء مشروع ({tools_used} أداة)"):
+        save_pending_build(uid, prompt, model, partial=reply or "")
+        if progress:
+            progress.close()
+        send(uid, "⚠️ تعذر خصم الكريدت. حاول لاحقًا أو استخدم /invite.")
+        return
+
+    clear_pending_build(uid)
+
+    # إرسال الملفات مرة واحدة فقط
+    file_payload = ""
+    if files:
+        if len(files) == 1:
+            name, content = files[0]
+            file_payload = name + content[:500]
+            if not already_sent(uid, "file:" + file_payload):
+                send_document(uid, name, content.encode("utf-8"), caption="📄 الملف الجاهز")
+        else:
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                for name, content in files:
+                    zf.writestr(name, content.encode("utf-8"))
+            data = buf.getvalue()
+            file_payload = hashlib.sha256(data).hexdigest()
+            if not already_sent(uid, "zip:" + file_payload):
+                send_document(
+                    uid,
+                    "project.zip",
+                    data,
+                    caption=f"📦 المشروع ({len(files)} ملف)",
+                )
+
+        how_to = (
+            reply
+            or "تم إنشاء الملفات.\n\n"
+            "طريقة التشغيل:\n"
+            "1. فك الضغط (لو zip)\n"
+            "2. pip install -r requirements.txt (إن وجد)\n"
+            "3. ضع التوكن/المفاتيح في .env أو المتغيرات البيئية\n"
+            "4. شغّل الملف الرئيسي"
+        )
+        if progress:
+            progress.finish(how_to)
+        else:
+            if not already_sent(uid, how_to):
+                send(uid, how_to)
+    else:
+        msg = reply or "لم أتمكن من إنشاء ملفات. جرّب وصفًا أوضح."
+        if progress:
+            progress.finish(msg)
+        else:
+            if not already_sent(uid, msg):
+                send(uid, msg)
+
+    add_history(uid, "user", prompt)
+    add_history(uid, "assistant", (reply or "")[:3000])
+
+
 # ───────────────────────────── العمل الرئيسي ─────────────────────────────
 def work(uid, text, media=None):
-    with locks_guard:
-        lock = locks.setdefault(uid, threading.Lock())
-    if not lock.acquire(blocking=False):
-        send(uid, "فيه طلب شغال حاليًا؛ انتظر نهايته أو استخدم /stop.")
+    # قفل مبني على DB (يعمل عبر نسخ Vercel)
+    if not try_acquire_busy(uid, kind="work", ttl=200):
+        # لا ترسل رسالة إضافية لو فيه طلب شغال — فقط تجاهل بهدوء أو رسالة واحدة
         return
 
     typing_start(uid)
@@ -1247,8 +1443,24 @@ def work(uid, text, media=None):
         prefs = user_prefs(uid)
         model = prefs["model"]
 
-        # ترحيب بسيط فقط إذا كانت الرسالة ترحيبًا صريحًا وقصيرًا جدًا
-        # (بعد /new لا نريد أن تظهر القائمة تلقائيًا)
+        # استكمال بناء متوقف بعد شحن الكريدت
+        low = text.replace(" ", "").replace("ـ", "")
+        if "فيكملمنحيثتوقف" in low or text.strip() in ("فيكمل", "استمر", "كمل", "resume"):
+            pending = get_pending_build(uid)
+            if not pending:
+                send(uid, "مفيش بناء متوقف حاليًا. اكتب طلب مشروع جديد.")
+                return
+            if wallet(uid) < BUILD_BASE_COST:
+                send(
+                    uid,
+                    f"رصيدك لسه غير كافٍ ({wallet(uid)} كريدت).\n"
+                    f"استخدم /invite أو تواصل مع {DEV_CONTACT}",
+                )
+                return
+            progress = Progress(uid, "🛠️ جاري استكمال البناء…")
+            do_build(uid, pending["prompt"], pending["model"] or model, progress)
+            return
+
         if is_greeting(text) and len(text) <= 20:
             show_menu(uid)
             return
@@ -1256,90 +1468,25 @@ def work(uid, text, media=None):
         is_project = looks_like_project(text)
 
         if is_project:
-            # تكلفة تقديرية أولية
+            if is_vague_project(text):
+                send_project_survey(uid, text)
+                return
+
             if wallet(uid) < BUILD_BASE_COST:
+                save_pending_build(uid, text, model)
                 send(
                     uid,
                     f"رصيدك غير كافٍ لبناء مشروع.\n"
-                    f"الرصيد الحالي: {wallet(uid)} كريدت\n"
-                    f"الحد الأدنى للبناء: {BUILD_BASE_COST} كريدت\n\n"
-                    f"استخدم /invite لدعوة أصدقاء (+{REFERRAL_CREDITS} كريدت) أو تواصل مع الأدمن.",
+                    f"الرصيد: {wallet(uid)} · الحد الأدنى: {BUILD_BASE_COST}\n\n"
+                    f"• /invite  (+{REFERRAL_CREDITS} كريدت)\n"
+                    f"• أو الشراء عبر المطور: {DEV_CONTACT}\n\n"
+                    "بعد الشحن اكتب: <b>فيكمل من حيث توقف</b>",
+                    parse_mode="HTML",
                 )
                 return
 
             progress = Progress(uid, "🛠️ جاري تجهيز المشروع…")
-            progress.set("🧠 الوكيل يخطط الملفات…")
-
-            def on_progress(msg):
-                if progress:
-                    progress.set(msg)
-
-            try:
-                reply, files, tools_used = run_agent(
-                    uid, text, model, progress_cb=on_progress, max_steps=BUILD_MAX_STEPS
-                )
-            except Exception as e:
-                if progress:
-                    progress.close()
-                raise
-
-            # حساب التكلفة الفعلية
-            cost = BUILD_BASE_COST + (tools_used * BUILD_PER_TOOL_COST)
-            cost = min(cost, wallet(uid))  # لا تخصم أكثر من الرصيد
-
-            if not charge_credits(uid, cost, f"بناء مشروع ({tools_used} أداة)"):
-                # لو الرصيد نفد أثناء الحساب (نادر)
-                if progress:
-                    progress.close()
-                send(
-                    uid,
-                    "⚠️ نفد رصيدك أثناء البناء. تم إيقاف الوكيل.\n"
-                    f"استخدم /invite للحصول على +{REFERRAL_CREDITS} كريدت أو تواصل مع الأدمن.",
-                )
-                return
-
-            # إرسال الملفات
-            if files:
-                if len(files) == 1:
-                    name, content = files[0]
-                    send_document(uid, name, content.encode("utf-8"), caption="📄 الملف الجاهز")
-                else:
-                    # ضغط في zip
-                    buf = io.BytesIO()
-                    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-                        for name, content in files:
-                            zf.writestr(name, content.encode("utf-8"))
-                    buf.seek(0)
-                    send_document(
-                        uid,
-                        "project.zip",
-                        buf.getvalue(),
-                        caption=f"📦 المشروع ({len(files)} ملف)",
-                    )
-
-                # شرح التشغيل
-                how_to = (
-                    reply
-                    or "تم إنشاء الملفات.\n\n"
-                    "طريقة التشغيل العامة:\n"
-                    "1. فك الضغط (لو zip)\n"
-                    "2. ثبّت المتطلبات إن وجدت (pip install -r requirements.txt)\n"
-                    "3. ضع التوكن أو المفاتيح في المتغيرات البيئية أو ملف .env\n"
-                    "4. شغّل الملف الرئيسي (python main.py أو حسب الاسم)"
-                )
-                if progress:
-                    progress.finish(how_to)
-                else:
-                    send(uid, how_to)
-            else:
-                # لم يُنشئ ملفات → رد عادي
-                if progress:
-                    progress.finish(reply or "لم أتمكن من إنشاء ملفات. جرّب صياغة أوضح.")
-                else:
-                    send(uid, reply or "لم أتمكن من إنشاء ملفات.")
-
-            add_history(uid, "user", text)
-            add_history(uid, "assistant", (reply or "")[:3000])
+            do_build(uid, text, model, progress)
             return
 
         # محادثة عادية
@@ -1350,16 +1497,16 @@ def work(uid, text, media=None):
 
         progress = Progress(uid, "🤔 جاري التفكير…")
 
-        history = get_history(uid, limit=10)
+        history = get_history(uid, limit=8)
         messages = [{"role": "user", "content": SYSTEM_NOTE + "\n\n" + AGENT_SYSTEM}]
         for h in history:
             messages.append({"role": h["role"], "content": h["content"]})
         messages.append({"role": "user", "content": text})
 
         try:
-            content, _, calls = nokeep_stream(model, messages, tools=[], timeout=75)
-            reply = content.strip() or "لم أستطع توليد رد. جرّب مرة أخرى."
-        except Exception as e:
+            content, _, _ = nokeep_stream(model, messages, tools=[], timeout=70)
+            reply = (content or "").strip() or "لم أستطع توليد رد. جرّب مرة أخرى."
+        except Exception:
             if progress:
                 progress.close()
             raise
@@ -1367,7 +1514,8 @@ def work(uid, text, media=None):
         if progress:
             progress.finish(reply)
         else:
-            send(uid, reply)
+            if not already_sent(uid, reply):
+                send(uid, reply)
 
         add_history(uid, "user", text)
         add_history(uid, "assistant", reply[:3000])
@@ -1378,23 +1526,18 @@ def work(uid, text, media=None):
             if progress:
                 progress.close()
             msg = str(e)[:350] if isinstance(e, RuntimeError) else "تعذر الاتصال بخدمة الذكاء الاصطناعي. حاول لاحقًا."
-            send(uid, "⚠️ " + msg)
+            if not already_sent(uid, "err:" + msg):
+                send(uid, "⚠️ " + msg)
         except Exception:
             pass
     finally:
         typing_stop(uid)
-        lock.release()
+        release_busy(uid)
 
 
 def stop(uid):
-    with queued_guard:
-        waiting = uid in queued_users and uid not in running_users
-        if waiting:
-            cancelled_users.add(uid)
-    if waiting:
-        send(uid, "✅ تم إلغاء طلبك المنتظر.")
-        return
-    send(uid, "مفيش طلب شغّال دلوقتي.")
+    release_busy(uid)
+    send(uid, "✅ تم إيقاف أي طلب جاري.")
 
 
 # ───────────────────────────── الترحيب ─────────────────────────────
@@ -1475,8 +1618,38 @@ def callback(q):
         send(uid, f"✅ الموديل الحالي: {model}")
         return
 
+    if data.startswith("survey:"):
+        kind = data.split(":", 1)[1]
+        pending = get_pending_build(uid)
+        base = (pending["prompt"] if pending else "") or ""
+        if kind == "custom":
+            send(uid, "✏️ اكتب الآن وصف المشروع بالتفصيل (الميزات، الأوامر، هل فيه لوحة أدمن، كريدت، اشتراك قناة...).")
+            return
+        labels = {
+            "bot": "بوت تيليجرام",
+            "web": "موقع ويب",
+            "api": "API / سكربت",
+            "tool": "أداة برمجية",
+        }
+        label = labels.get(kind, "مشروع")
+        prompt = f"{base}\n\nالنوع المطلوب: {label}. ابنِ الملفات كاملة جاهزة للتشغيل مع README وشرح."
+        if wallet(uid) < BUILD_BASE_COST:
+            save_pending_build(uid, prompt, user_prefs(uid)["model"])
+            send(
+                uid,
+                f"رصيدك غير كافٍ.\nاستخدم /invite أو تواصل مع {DEV_CONTACT}\nثم اكتب: فيكمل من حيث توقف",
+            )
+            return
+        if not try_acquire_busy(uid, kind="build", ttl=200):
+            return
+        try:
+            progress = Progress(uid, "🛠️ جاري بناء المشروع…")
+            do_build(uid, prompt, user_prefs(uid)["model"], progress)
+        finally:
+            release_busy(uid)
+        return
+
     if data == "join:check":
-        # يتم التعامل معه في gate
         return
 
 
