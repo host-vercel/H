@@ -78,7 +78,7 @@ running_users = set()
 cancelled_users = set()
 queued_guard = threading.Lock()
 
-BUILD = "2027-01-01-v2-nokeep"
+BUILD = "2027-01-02-v2.1-nokeep-fix"
 
 # ───────────────────────────── nokeep.ai ─────────────────────────────
 NOKEEP_BASE = "https://nokeep.ai"
@@ -843,16 +843,16 @@ class ArtifactStore:
 
 
 def nokeep_stream(model, messages, tools=None, timeout=120):
-    """طلب واحد إلى nokeep مع دعم الـ challenge والبث."""
+    """طلب واحد إلى nokeep مع دعم الـ challenge والبث — UTF-8 إجباري."""
     visitor = secrets.token_hex(16)
     cache_key = secrets.token_hex(4)
     proof = None
-    last_error = None
 
     for attempt in range(3):
         headers = {
-            "content-type": "application/json",
-            "accept": "*/*",
+            "content-type": "application/json; charset=utf-8",
+            "accept": "text/event-stream, application/json, */*",
+            "accept-charset": "utf-8",
             "origin": NOKEEP_BASE,
             "referer": NOKEEP_BASE + "/chat",
             "user-agent": HTTP.headers["User-Agent"],
@@ -866,7 +866,7 @@ def nokeep_stream(model, messages, tools=None, timeout=120):
             "messages": messages,
             "thread": "new",
             "cacheKey": cache_key,
-            "tools": tools or TOOLS,
+            "tools": tools if tools is not None else TOOLS,
             "remember": False,
             "today": time.strftime("%Y-%m-%d"),
             "turn": {"id": secrets.token_hex(12), "step": 0},
@@ -874,30 +874,34 @@ def nokeep_stream(model, messages, tools=None, timeout=120):
         }
 
         try:
-            resp = HTTP.post(NOKEEP_CHAT, json=payload, headers=headers, timeout=(15, timeout), stream=True)
+            resp = HTTP.post(
+                NOKEEP_CHAT,
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                headers=headers,
+                timeout=(15, timeout),
+                stream=True,
+            )
         except requests.exceptions.Timeout:
             raise RuntimeError("⏱️ الموديل تأخر في الرد. جرّب موديل أسرع من /model")
-        except requests.exceptions.RequestException as e:
-            last_error = e
+        except requests.exceptions.RequestException:
             visitor = secrets.token_hex(16)
             proof = None
             continue
 
         if resp.status_code == 402:
-            raw = resp.text
-            if '"verify"' in raw or "challenge" in raw:
-                try:
-                    j = resp.json()
+            try:
+                raw = resp.content.decode("utf-8", errors="replace")
+                if "challenge" in raw or "verify" in raw:
+                    j = json.loads(raw)
                     proof = solve_challenge(j["challenge"])
                     continue
-                except Exception:
-                    pass
+            except Exception:
+                pass
             visitor = secrets.token_hex(16)
             proof = None
             continue
 
         if resp.status_code != 200:
-            last_error = RuntimeError(f"HTTP {resp.status_code}")
             visitor = secrets.token_hex(16)
             proof = None
             continue
@@ -905,10 +909,17 @@ def nokeep_stream(model, messages, tools=None, timeout=120):
         content = []
         reasoning = []
         calls = {}
-        for raw_line in resp.iter_lines(decode_unicode=True):
-            if not raw_line or not raw_line.startswith("data: "):
+        # فك الترميز يدويًا كـ UTF-8 دائمًا (يمنع الـ mojibake)
+        for raw_line in resp.iter_lines():
+            if not raw_line:
                 continue
-            data = raw_line[6:].strip()
+            try:
+                line = raw_line.decode("utf-8", errors="replace").strip()
+            except Exception:
+                continue
+            if not line.startswith("data: "):
+                continue
+            data = line[6:].strip()
             if data == "[DONE]":
                 break
             try:
@@ -920,9 +931,9 @@ def nokeep_stream(model, messages, tools=None, timeout=120):
                 continue
             delta = choices[0].get("delta") or {}
             if delta.get("reasoning"):
-                reasoning.append(delta["reasoning"])
+                reasoning.append(str(delta["reasoning"]))
             if delta.get("content"):
-                content.append(delta["content"])
+                content.append(str(delta["content"]))
             for tc in delta.get("tool_calls") or []:
                 idx = tc.get("index", 0)
                 cur = calls.setdefault(
@@ -1011,18 +1022,32 @@ def run_agent(uid, user_text, model, progress_cb=None, max_steps=BUILD_MAX_STEPS
     return final_content.strip(), files, tools_used
 
 
-# ───────────────────────────── مؤشر التقدم (رسالة واحدة فقط) ─────────────────────────────
+# ───────────────────────────── مؤشر التقدم (رسالة واحدة فقط + منع التكرار) ─────────────────────────────
+_progress_lock = threading.Lock()
+_last_progress = {}  # uid -> message_id
+
+def _kill_old_progress(uid):
+    """يحذف أي رسالة تفكير سابقة لنفس المستخدم."""
+    with _progress_lock:
+        mid = _last_progress.pop(uid, None)
+    if mid:
+        delete_message(uid, mid)
+
+
 class Progress:
-    """رسالة واحدة تتعدل — بدون تكرار رسائل التفكير."""
+    """رسالة واحدة تتعدل فقط. تُغلق/تُحذف عند الانتهاء. لا تسمح برسائل تفكير متعددة."""
 
     def __init__(self, uid, start_text="🤔 جاري التفكير…"):
         self.uid = uid
         self.message_id = None
         self.closed = False
         self.current = ""
+        _kill_old_progress(uid)  # امسح أي رسالة تفكير قديمة أولًا
         try:
             self.message_id = send_plain(uid, start_text)
             self.current = start_text
+            with _progress_lock:
+                _last_progress[uid] = self.message_id
         except Exception:
             self.message_id = None
 
@@ -1036,7 +1061,7 @@ class Progress:
                 {
                     "chat_id": self.uid,
                     "message_id": self.message_id,
-                    "text": text[:4000],
+                    "text": str(text)[:4000],
                     "disable_web_page_preview": True,
                 },
                 timeout=(3, 8),
@@ -1045,49 +1070,54 @@ class Progress:
             pass
 
     def finish(self, text):
-        """يحول رسالة التقدم إلى الرد النهائي أو يحذفها ويرسل الرد."""
+        """يحول رسالة التقدم إلى الرد النهائي، أو يحذفها ويرسل الرد مرة واحدة فقط."""
+        if self.closed:
+            return
         self.closed = True
         text = str(text or "").strip()
+        mid = self.message_id
+        self.message_id = None
+        with _progress_lock:
+            if _last_progress.get(self.uid) == mid:
+                _last_progress.pop(self.uid, None)
+
         if not text:
-            self.close()
+            if mid:
+                delete_message(self.uid, mid)
             return
-        if self.message_id and len(text) <= 3900:
+
+        # حاول استبدال رسالة التقدم بالرد النهائي
+        if mid and len(text) <= 3900:
             try:
                 tg(
                     "editMessageText",
                     {
                         "chat_id": self.uid,
-                        "message_id": self.message_id,
-                        "text": md_to_html(text),
-                        "parse_mode": "HTML",
+                        "message_id": mid,
+                        "text": text,
                         "disable_web_page_preview": True,
                     },
                     timeout=(5, 15),
                 )
                 return
             except Exception:
-                try:
-                    tg(
-                        "editMessageText",
-                        {
-                            "chat_id": self.uid,
-                            "message_id": self.message_id,
-                            "text": text[:4000],
-                            "disable_web_page_preview": True,
-                        },
-                        timeout=(5, 15),
-                    )
-                    return
-                except Exception:
-                    pass
-        self.close()
+                pass
+            # فشل التعديل → احذف وأرسل جديد
+            delete_message(self.uid, mid)
+
         send(self.uid, text)
 
     def close(self):
+        if self.closed:
+            return
         self.closed = True
-        if self.message_id:
-            delete_message(self.uid, self.message_id)
-            self.message_id = None
+        mid = self.message_id
+        self.message_id = None
+        with _progress_lock:
+            if _last_progress.get(self.uid) == mid:
+                _last_progress.pop(self.uid, None)
+        if mid:
+            delete_message(self.uid, mid)
 
 
 # ───────────────────────────── القوائم والأوامر ─────────────────────────────
@@ -1217,8 +1247,9 @@ def work(uid, text, media=None):
         prefs = user_prefs(uid)
         model = prefs["model"]
 
-        # ترحيب بسيط
-        if is_greeting(text):
+        # ترحيب بسيط فقط إذا كانت الرسالة ترحيبًا صريحًا وقصيرًا جدًا
+        # (بعد /new لا نريد أن تظهر القائمة تلقائيًا)
+        if is_greeting(text) and len(text) <= 20:
             show_menu(uid)
             return
 
@@ -1370,17 +1401,20 @@ def stop(uid):
 GREETING_WORDS = {
     "مرحبا", "مرحبين", "مرحبتين", "هلا", "سهلا", "وسهلا", "اهلا", "اهلين", "حياك", "حياكم",
     "السلام", "عليكم", "وعليكم", "سلام", "صباح", "مساء", "الخير", "النور", "صباحو", "منور",
-    "نورت", "ازيك", "اخبارك", "شخبارك", "كيف", "كيفك", "حالك", "الحال", "عامل", "ايه",
-    "اخبار", "وش", "ايش", "تمام", "بخير", "الحمدلله", "والله", "hi", "hello", "hey", "hai",
-    "good", "morning", "evening", "السلام عليكم", "مرحبا بك",
+    "نورت", "ازيك", "اخبارك", "شخبارك", "كيفك", "حالك", "الحمدلله", "hi", "hello", "hey",
+    "السلام عليكم", "مرحبا بك", "اهلا وسهلا",
 }
 
 
 def is_greeting(text):
-    tokens = re.findall(r"[\w\u0600-\u06FF]+", str(text or "").lower())
-    if not tokens or len(tokens) > 6:
+    """يُعتبر ترحيبًا فقط إذا كانت الرسالة قصيرة وكل كلماتها من قائمة الترحيب."""
+    t = str(text or "").strip()
+    if not t or len(t) > 40:
         return False
-    return all(t in GREETING_WORDS for t in tokens)
+    tokens = re.findall(r"[\w\u0600-\u06FF]+", t.lower())
+    if not tokens or len(tokens) > 5:
+        return False
+    return all(tok in GREETING_WORDS for tok in tokens)
 
 
 # ───────────────────────────── Callback & Handle ─────────────────────────────

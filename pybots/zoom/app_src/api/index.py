@@ -26,7 +26,7 @@ import requests
 log = logging.getLogger("mode-vercel")
 
 # بصمة النسخة: تظهر في /health عشان نتأكد إن النشر الجديد هو اللي شغّال.
-BUILD = "2027-01-01-v2-nokeep"
+BUILD = "2027-01-02-v2.1-nokeep-fix"
 
 app = Flask(__name__)
 
